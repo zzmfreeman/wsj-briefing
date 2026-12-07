@@ -1787,6 +1787,29 @@ def collect_all():
         print(f"  去重: {len(all_articles)} -> {len(deduped)} (URL重复{url_dup} + 标题重复{title_dup})")
     all_articles = deduped
 
+    # ── 剔除连接占位页等坏条目（2026-12-07）──
+    # 采集期偶发抓到 "Connecting to..." 连接占位页：它没有发布时间，
+    # 会让下游 publication_dates_unverified 门禁拒掉整期发布
+    # （2026-11-28 / 2026-11-29 两期事故）。在进渲染与去重库之前剔除，
+    # 下游门禁本身保持 fail-closed 不变。
+    _placeholder_re = re.compile(r'^\s*connecting\b', re.I)
+    _kept = []
+    _dropped_placeholder = 0
+    _dropped_incomplete = 0
+    for _a in all_articles:
+        _t = (_a.get('title') or '').strip()
+        _u = (_a.get('url') or _a.get('link') or '').strip()
+        if _placeholder_re.match(_t):
+            _dropped_placeholder += 1
+            continue
+        if not _t or not _u:
+            _dropped_incomplete += 1
+            continue
+        _kept.append(_a)
+    if _dropped_placeholder or _dropped_incomplete:
+        print(f"  剔除坏条目: 占位页 {_dropped_placeholder} 条 / 无标题或无URL {_dropped_incomplete} 条")
+    all_articles = _kept
+
     # ── 归一化 published 为带时区 ISO 8601 ──
     # 下游日期过滤接受无时区字符串，但发布质量闸(cron_wsj_verify_html.publication_time)
     # 要求显式时区；RSS 偶发 `2026-10-09 08:23` 这类无时区值会导致
