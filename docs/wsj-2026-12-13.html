@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WSJ日报 — 2026年12月13日</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #f0f2f5;
+            --card-bg: #fff;
+            --text: #1a1a1a;
+            --text-sec: #666;
+            --text-light: #999;
+            --accent: #c41e3a;
+            --border: #e0e0e0;
+            --shadow: 0 1px 4px rgba(0,0,0,0.06);
+            --shadow-hover: 0 4px 16px rgba(0,0,0,0.12);
+            --insight-bg: #f0f4ff;
+            --insight-border: #4a7ab5;
+            --dek-bg: #f5f5f5;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── 顶部统计栏 ── */
+        .dashboard-header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .dashboard-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: -0.3px;
+        }
+        .dashboard-header h1 span {
+            color: var(--text);
+        }
+        .stat-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-sec);
+        }
+        .stat-pill strong {
+            color: var(--text);
+            font-size: 16px;
+        }
+
+        /* 饼图 */
+        .pie-chart {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: conic-gradient(#c41e3a 0deg 92.90322580645162deg #0066cc 92.90322580645162deg 150.96774193548387deg #00853e 150.96774193548387deg 162.58064516129033deg #333 162.58064516129033deg 243.8709677419355deg #8b572a 243.8709677419355deg 360.0deg);
+            position: relative;
+            flex-shrink: 0;
+        }
+        .pie-chart::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            background: var(--card-bg);
+        }
+
+        .search-box {
+            margin-left: auto;
+            padding: 6px 14px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 13px;
+            width: 220px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .search-box:focus {
+            border-color: var(--accent);
+        }
+
+        /* ── 主布局 ── */
+        .dashboard-body {
+            display: flex;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 12px;
+        }
+
+        /* 左侧筛选栏 */
+        .sidebar {
+            width: 180px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 64px;
+            align-self: flex-start;
+            padding: 14px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+        .sidebar h3 {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-light);
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .filter-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            text-align: left;
+            padding: 6px 10px;
+            margin-bottom: 3px;
+            border: none;
+            background: none;
+            font-size: 13px;
+            cursor: pointer;
+            border-radius: 4px;
+            color: var(--text-sec);
+            transition: all 0.15s;
+        }
+        .filter-btn:hover {
+            background: var(--bg);
+        }
+        .filter-btn.active {
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+        }
+        .filter-btn.active .filter-count {
+            color: rgba(255,255,255,0.8);
+        }
+        .filter-count {
+            font-size: 11px;
+            color: var(--text-light);
+            background: var(--bg);
+            padding: 1px 6px;
+            border-radius: 8px;
+        }
+        .filter-btn.active .filter-count {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* ── 卡片流 ── */
+        .card-stream {
+            flex: 1;
+            padding: 0 12px;
+            min-width: 0;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            margin-bottom: 10px;
+            overflow: hidden;
+            transition: box-shadow 0.2s;
+        }
+        .card:hover {
+            box-shadow: var(--shadow-hover);
+        }
+        .card.hidden {
+            display: none;
+        }
+
+        /* 卡片头部（可点击展开） */
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .card-header:hover {
+            background: #fafafa;
+        }
+        .card-num {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--border);
+            min-width: 30px;
+            flex-shrink: 0;
+        }
+        .card-titles {
+            flex: 1;
+            min-width: 0;
+        }
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .card-title-en {
+            font-size: 12px;
+            font-style: italic;
+            color: var(--text-light);
+            display: block;
+            margin-top: 2px;
+        }
+        .card-section {
+            font-size: 10px;
+            font-weight: 600;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 10px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .card-time {
+            font-size: 11px;
+            color: var(--text-light);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* 首页可见区域：导语 + 洞察 */
+        .card-preview {
+            padding: 0 16px 10px;
+        }
+
+        /* 导语 */
+        .card-dek {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            line-height: 1.55;
+            padding: 8px 12px;
+            background: var(--dek-bg);
+            border-left: 3px solid var(--accent);
+            border-radius: 0 4px 4px 0;
+            margin-bottom: 8px;
+        }
+        .card-dek-en {
+            font-size: 12px;
+            font-style: italic;
+            color: var(--text-sec);
+            line-height: 1.5;
+            padding: 4px 12px 4px 15px;
+            border-left: 3px solid var(--border);
+            margin-bottom: 8px;
+        }
+
+        /* 洞察 */
+        .card-insight {
+            padding: 8px 12px;
+            background: var(--insight-bg);
+            border-left: 3px solid var(--insight-border);
+            border-radius: 0 4px 4px 0;
+        }
+        .insight-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--insight-border);
+            display: block;
+            margin-bottom: 2px;
+        }
+        .card-insight p {
+            font-size: 13px;
+            color: #2a2a2a;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        /* 展开区域：图片 + bullets + 链接 */
+        .card-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding: 0 16px;
+        }
+        .card.expanded .card-detail {
+            max-height: 3000px;
+            padding: 0 16px 12px;
+        }
+
+        /* 图片 */
+        .card-hero {
+            margin: 0 0 10px;
+        }
+        .card-hero img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 4px;
+        }
+
+        /* 字段标注 */
+        .field-label {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 3px;
+        }
+
+        /* 首页缩略图 */
+        .card-thumb {
+            width: 48px;
+            height: 48px;
+            border-radius: 4px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        /* 图片说明 */
+        .card-hero figcaption {
+            font-size: 12px;
+            color: var(--text-sec);
+            font-style: italic;
+            line-height: 1.4;
+            padding: 4px 0 0;
+            margin-bottom: 8px;
+        }
+
+        /* Bullets */
+        .card-bullets {
+            list-style: none;
+            margin-bottom: 10px;
+            padding: 0;
+        }
+        .card-bullets li {
+            position: relative;
+            padding-left: 16px;
+            margin-bottom: 6px;
+            font-size: 13.5px;
+            color: var(--text);
+            line-height: 1.55;
+        }
+        .card-bullets li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 8px;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        .card-body-text {
+            font-size: 14px;
+            color: var(--text-sec);
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        /* CTA */
+        .card-cta {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent);
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .card-cta:hover {
+            text-decoration: underline;
+        }
+
+        /* ── 页脚 ── */
+        .page-footer {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px 24px 40px;
+            font-size: 11px;
+            color: var(--text-light);
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .dashboard-body {
+                padding: 8px;
+            }
+            .card-stream {
+                padding: 0;
+            }
+            .search-box {
+                width: 140px;
+            }
+            .card-title {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="dashboard-header">
+        <h1>WSJ <span>日报</span></h1>
+        <div class="stat-pill"><strong>31</strong> 篇文章</div>
+        <div class="pie-chart"></div>
+        <input class="search-box" type="text" placeholder="搜索标题..." oninput="filterSearch(this.value)">
+    </header>
+
+    <div class="dashboard-body">
+        <aside class="sidebar">
+            <h3>板块筛选</h3>
+            <button class="filter-btn active" data-filter="all">全部</button><button class="filter-btn" data-filter="🇨🇳 中文版">🇨🇳 中文版 <span class="filter-count">8</span></button><button class="filter-btn" data-filter="💻 Tech">💻 Tech <span class="filter-count">5</span></button><button class="filter-btn" data-filter="📈 Markets">📈 Markets <span class="filter-count">1</span></button><button class="filter-btn" data-filter="🌍 World">🌍 World <span class="filter-count">7</span></button><button class="filter-btn" data-filter="🏢 Business">🏢 Business <span class="filter-count">10</span></button>
+        </aside>
+        <div class="card-stream">
+            
+    <div class="card" data-section="🇨🇳 中文版" data-title="英伟达风波发酵，国会山将矛头指向特朗普政府">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">01</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">英伟达风波发酵，国会山将矛头指向特朗普政府</h3></div>
+        <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+        <time class="card-time">08:05</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-70271904?width=80&height=467" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">黄仁勋事件的后续影响正成为特朗普在任期最后两年面临的重大威胁之一。</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查国会审查计划、相关指控及英伟达与黄仁勋方面的回应。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-70271904?width=700&height=467" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>商务部长霍华德·卢特尼克、国务卿马可·鲁比奥、财政部长斯科特·贝森特和特朗普总统。 图片来源：AP Photo/Julia Demaree Nikhinson</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称黄仁勋事件后续影响被视为特朗普任期最后两年的重大威胁之一，两党议员筹划审查芯片出口政策及敏感情报处理方式。</li><li>关键细节：标题称英伟达风波发酵，国会山将矛头指向特朗普政府。</li><li>影响：条件推断——如果国会审查推进，可能扩大对芯片出口政策与敏感情报处理的监督范围，并给特朗普政府带来政治压力。</li></ul>
+        <a href="https://cn.wsj.com/articles/%E8%8B%B1%E4%BC%9F%E8%BE%BE%E9%A3%8E%E6%B3%A2%E5%8F%91%E9%85%B5-%E5%9B%BD%E4%BC%9A%E5%B1%B1%E5%A6%82%E4%BB%8A%E5%B0%86%E7%9F%9B%E5%A4%B4%E6%8C%87%E5%90%91%E7%89%B9%E6%9C%97%E6%99%AE%E6%94%BF%E5%BA%9C-ddaf4122" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🇨🇳 中文版" data-title="李苏珊要为扎克伯格的巨额AI押注算好账">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">02</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">李苏珊要为扎克伯格的巨额AI押注算好账</h3></div>
+        <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+        <time class="card-time">08:25</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-30696795?width=80&height=466" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">李苏珊用数年时间不断充实Meta的自由现金流。如今摆在她面前的，却是一张截然不同的资产负债表。</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查Meta数据中心投入规模、回报时间表及公司公开回应。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-30696795?width=700&height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Meta首席财务官李苏珊接受播客节目《Cheeky Pint》采访。 图片来源：Cheeky Pint</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称Meta财务负责人向AI最高主管表示，这笔巨额押注最好能有回报，投资者接连向首席财务官李苏珊提问。</li><li>关键细节：标题称李苏珊要为扎克伯格的巨额AI押注算好账。</li><li>影响：条件推断——如果投资者持续追问回报，李苏珊可能面临解释巨额AI投入与回报匹配的压力。</li></ul>
+        <a href="https://cn.wsj.com/articles/%E6%9D%8E%E8%8B%8F%E7%8F%8A%E8%A6%81%E4%B8%BA%E6%89%8E%E5%85%8B%E4%BC%AF%E6%A0%BC%E7%9A%84%E5%B7%A8%E9%A2%9Dai%E6%8A%BC%E6%B3%A8%E7%AE%97%E5%A5%BD%E8%B4%A6-60b4910d" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🇨🇳 中文版" data-title="OpenAI发布GPT-6.3 Astra，冲刺年底营收并追赶Anthropic">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">03</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">OpenAI发布GPT-6.3 Astra，冲刺年底营收并追赶Anthropic</h3></div>
+        <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+        <time class="card-time">08:12</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-54709751?width=80&height=467" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">这是OpenAI首款能够直接感知动作和声音的模型。该公司称其在大多数基准测试中表现优于其他领先模型，且成本更低。</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查GPT-6.3 Astra的基准测试结果、定价与成本、订阅限额调整及API提速25%的实测数据，并确认营收目标与Anthropic对比的原始出处。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-54709751?width=700&height=467" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>此次新模型发布正值OpenAI力争在年底前提振销售、追赶Anthropic之际。 图片来源：Carlos Barria/Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：OpenAI称GPT-6.3 Astra在多数基准测试中优于其他领先模型且成本更低。</li><li>关键细节：标题显示OpenAI发布GPT-6.3 Astra，并称冲刺年底营收、追赶Anthropic。</li><li>影响：条件推断——如果公司所称的性能与成本优势成立，可能加剧与Anthropic等领先模型的竞争，并影响订阅与API用户选择；营收目标能否实现仍不确定。</li></ul>
+        <a href="https://cn.wsj.com/articles/openai%E5%8F%91%E5%B8%83gpt-6-3-astra-%E5%86%B2%E5%88%BA%E5%B9%B4%E5%BA%95%E8%90%A5%E6%94%B6%E5%B9%B6%E8%BF%BD%E8%B5%B6anthropic-cde58465" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🇨🇳 中文版" data-title="特朗普称普京同意在俄圣诞假期停火">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">04</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">特朗普称普京同意在俄圣诞假期停火</h3></div>
+        <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+        <time class="card-time">07:51</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-93744785?width=80&height=466" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">特朗普还表示，俄乌已同意交换战俘的安排。</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查俄罗斯官方是否确认停火安排、实际停火是否发生、时间范围与适用范围。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-93744785?width=700&height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>周五，基辅发生汽车爆炸后，工作人员在现场查看。 图片来源：Evgeniy Maloletka/AP</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：特朗普表示停火时间为12月31日至明年1月2日，以及1月6日至1月8日。</li><li>关键细节：特朗普称普京同意在俄圣诞假期停火。</li><li>影响：条件推断——如果该停火声明属实并被执行，可能在上述节日时段降低乌克兰部分地区的军事行动；但声明由特朗普单方发布，俄方确认情况不明。</li></ul>
+        <a href="https://cn.wsj.com/articles/%E7%89%B9%E6%9C%97%E6%99%AE%E7%A7%B0%E6%99%AE%E4%BA%AC%E5%90%8C%E6%84%8F%E5%9C%A8%E4%BF%84%E5%9C%A3%E8%AF%9E%E5%81%87%E6%9C%9F%E5%81%9C%E7%81%AB-15917307" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🇨🇳 中文版" data-title="特朗普将因沙以关系正常化问题暂缓推进与沙特核协议">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">05</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">特朗普将因沙以关系正常化问题暂缓推进与沙特核协议</h3></div>
+        <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+        <time class="card-time">07:57</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-63057145?width=80&height=466" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">一名美国高级官员表示，除非沙特加入《亚伯拉罕协议》，否则美国不会最终敲定美沙数十亿美元民用核技术协议。</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查沙以关系正常化条件、协议生效与外交照会安排，以及参议院反对进展。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-63057145?width=700&height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>2025年11月，美国总统特朗普与沙特王储穆罕默德·本·萨勒曼在白宫。 图片来源：Saul Loeb/AFP/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：特朗普进一步强调，沙特阿拉伯必须先与以色列建立外交关系才能使用美国民用核技术。</li><li>关键细节：特朗普将因沙以关系正常化问题暂缓推进与沙特的核协议。</li><li>影响：条件推断——若协议推进，可能引发参议院反对者对危险技术扩散的担忧；协议前景也可能受沙以关系条件影响。</li></ul>
+        <a href="https://cn.wsj.com/articles/%E7%89%B9%E6%9C%97%E6%99%AE%E5%B0%86%E5%9B%A0%E6%B2%99%E4%BB%A5%E5%85%B3%E7%B3%BB%E6%AD%A3%E5%B8%B8%E5%8C%96%E9%97%AE%E9%A2%98%E6%9A%82%E7%BC%93%E6%8E%A8%E8%BF%9B%E4%B8%8E%E6%B2%99%E7%89%B9%E7%9A%84%E6%A0%B8%E5%8D%8F%E8%AE%AE-ef9923a0" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🇨🇳 中文版" data-title="日本将增加国防开支，在特朗普与中国之间左右为难">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">06</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">日本将增加国防开支，在特朗普与中国之间左右为难</h3></div>
+        <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+        <time class="card-time">07:44</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-32249962?width=80&height=466" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">日本首相高市早苗表示，2031年防卫相关支出将达到GDP的3%，仍低于美方要求。</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查日本官方国防预算与安保文件、北约承诺细节，以及美方要求口径。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-32249962?width=700&height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>日本官员表示，该国正面临自二战结束以来最严峻的安全环境。 图片来源：Andrew Caballero-Reynolds/AFP/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：日本公布大幅增加国防开支计划，军费规模仍低于华盛顿要求的年度国内生产总值(GDP)的3.5%。</li><li>关键细节：日本将增加国防开支。</li><li>影响：条件推断——如果日本按公布计划增加国防开支，可能加大地区安全紧张并挤压其他财政优先项；实际影响取决于计划落实与外部反应。</li></ul>
+        <a href="https://cn.wsj.com/articles/%E5%9C%A8%E7%89%B9%E6%9C%97%E6%99%AE%E4%B8%8E%E4%B8%AD%E5%9B%BD%E4%B9%8B%E9%97%B4%E5%B7%A6%E5%8F%B3%E4%B8%BA%E9%9A%BE-%E6%97%A5%E6%9C%AC%E5%B0%86%E5%A2%9E%E5%8A%A0%E5%9B%BD%E9%98%B2%E5%BC%80%E6%94%AF-2b9fc355" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🇨🇳 中文版" data-title="美股涨跌不一，主要股指全周走低">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">07</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">美股涨跌不一，主要股指全周走低</h3></div>
+        <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+        <time class="card-time">07:31</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-79783477?width=80&height=466" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">以圣诞老人命名的传统年末股市涨势，眼下几乎没有出现的迹象。</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查主要股指全周走势、油价大跌与人工智能基础设施相关消息的原始来源。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-79783477?width=700&height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>油价大跌抵消了市场对AI基础设施建设恐将被迫缩减的担忧。 图片来源：Brendan McDermid/Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：美国股市周五收盘涨跌互现，未能扭转本周大幅跌势</li><li>关键细节：美股涨跌不一，主要股指全周走低</li><li>影响：条件推断——若人工智能（AI）基础设施建设缩减担忧持续，市场情绪可能承压。</li></ul>
+        <a href="https://cn.wsj.com/articles/%E7%BE%8E%E8%82%A1%E6%B6%A8%E8%B7%8C%E4%B8%8D%E4%B8%80-%E4%B8%BB%E8%A6%81%E8%82%A1%E6%8C%87%E5%85%A8%E5%91%A8%E8%B5%B0%E4%BD%8E-350e8e20" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🇨🇳 中文版" data-title="以色列议会投票决定罢免内塔尼亚胡">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">08</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">以色列议会投票决定罢免内塔尼亚胡</h3></div>
+        <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+        <time class="card-time">07:19</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-73691395/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">以色列前将领、反对派政治人物加迪·艾森科特为其执政联盟赢得足够支持，令以色列任职时间最长总理的执政就此落幕。</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查以色列议会表决记录、总理就职公告及官方回应。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-73691395/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称加迪·艾森科特出任新总理，取代本雅明·内塔尼亚胡。</li><li>关键细节：标题称以色列议会投票决定罢免内塔尼亚胡。</li><li>影响：条件推断——如果报道属实，可能引发以色列政局调整；具体影响待核实。</li></ul>
+        <a href="https://cn.wsj.com/articles/WP-WSJS-0004132695" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="💻 Tech" data-title="OpenAI财务数据展示其对新模型发布的依赖程度">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">09</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">OpenAI财务数据展示其对新模型发布的依赖程度</h3><span class="card-title-en">OpenAI Financials Show Just How Much It Has Riding on New Model Launches</span></div>
+        <span class="card-section" style="background:#0066cc">💻 Tech</span>
+        <time class="card-time">07:30</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-34841358?width=80&height=467" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">高管们承认GPT-6.2 Astra反响不佳，并希望随着新模型的发布，销售增长将重新加速。</p><p class="card-dek-en">Executives acknowledged poor reception to GPT-6.2 Astra, and hope sales growth will reaccelerate with the launch of a new model.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查《华尔街日报》所引数字、OpenAI 官方披露及各业务线营收表现。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-34841358?width=700&height=467" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>OpenAI CEO Sam Altman Heather Diehl/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：据《华尔街日报》看到的数字，OpenAI 商业产品的内部第四季度营收目标落后 42%。</li><li>关键细节：OpenAI 的财务数据展示其在新模型发布上的依赖程度。</li><li>影响：条件推断——如果新模型发布持续乏力，可能拖累其增长计划与关键客户支出。</li></ul>
+        <a href="https://www.wsj.com/tech/ai/openai-financials-show-just-how-much-it-has-riding-on-new-model-launches-e6b6ac98" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="💻 Tech" data-title="OpenAI在年末营收推动中发布新GPT-6.3 Astra AI模型">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">10</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">OpenAI在年末营收推动中发布新GPT-6.3 Astra AI模型</h3><span class="card-title-en">OpenAI Releases New GPT-6.3 Astra AI Model Amid Year-End Revenue Push</span></div>
+        <span class="card-section" style="background:#0066cc">💻 Tech</span>
+        <time class="card-time">04:20</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-54709751?width=80&height=467" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">OpenAI发布了新的GPT-6.3 Astra AI模型，这是该公司首个能直接感知运动和声音的模型。公司表示，该模型作为协作者和沟通者比前代产品更强。</p><p class="card-dek-en">The new model is OpenAI’s first that can directly perceive motion and sound, and is a stronger collaborator and communicator than its predecessors, the company said.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查基准测试方法、成本口径、使用上限调整范围及API速度提升的实测数据。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-54709751?width=700&height=467" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>The release comes as OpenAI is pushing to boost its sales ahead of the end of the year and catch up to Anthropic. Carlos Barria/Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：OpenAI称将面向ChatGPT Plus、Pro和Business订阅者提高GPT-6.3 Astra使用上限，并将应用程序接口（API）速度提高25%。</li><li>关键细节：OpenAI称发布GPT-6.3 Astra新模型，称其在多数基准上优于其他领先模型且成本更低。</li><li>影响：条件推断——如果公司所称性能、成本和提速说法成立，可能加剧模型竞争并影响订阅与API定价；实际影响取决于独立评测。</li></ul>
+        <a href="https://www.wsj.com/tech/ai/openai-releases-new-gpt-6-3-astra-ai-model-amid-year-end-revenue-push-02b055e9" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="扩大AI问题有帮助，AOC亦然">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">11</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">扩大AI问题有帮助，AOC亦然</h3><span class="card-title-en">Enlarging the AI Problem Helps, and So Does AOC</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:29</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-15431412/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">选举或许还有希望，但民主党人对黄仁勋的狂热追捧中毫无希望可言。</p><p class="card-dek-en">There may be hope in an election but there is none at all in the Democrats’ Jensen Huang bacchanal.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查该芯片限制措施的具体内容、生效状态、执行情况、相关公司回应及继任政府是否调整。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-15431412/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Unruly Republic: Credit Alexandria Ocasio-Cortez with grasping her own limitations by deciding not to run for the Presidency.  Photo: Anna Moneymaker/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，拜登政府在2025年1月13日、其任期最后时刻推出全面芯片限制，并称其显然未准备好遵守却乐于强加给即将上任的特朗普政府。</li><li>关键细节：摘要称，拜登政府最后一年注意到中国公司在离岸数据中心获取先进芯片，但仍在寻求“信息”后才行动。</li><li>影响：条件推断——如果摘要所述限制推出，可能收紧中国公司在离岸数据中心获取先进芯片的渠道，并可能给继任政府带来执行与调整压力；实际影响取决于措施范围与执行方式。</li></ul>
+        <a href="https://www.wsj.com/opinion/enlarging-the-ai-problem-helps-and-so-does-aoc-9b3e93fc" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="💻 Tech" data-title="SpaceX与特斯拉合并谈判失败后，马斯克最忠实粉丝感到被背叛">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">12</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">SpaceX与特斯拉合并谈判失败后，马斯克最忠实粉丝感到被背叛</h3><span class="card-title-en">After SpaceX-Tesla Merger Talks Fail, Musk’s Biggest Fans Are Feeling Betrayed</span></div>
+        <span class="card-section" style="background:#0066cc">💻 Tech</span>
+        <time class="card-time">18:30</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-38841299/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">普通特斯拉股东对未能参与人工智能热潮表达了不满。</p><p class="card-dek-en">Everyday Tesla shareholders are expressing frustration about being left out of the AI boom.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步核查两家公司公告、特别委员会声明及监管文件，确认谈判终止原因与影响。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-38841299/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>To Elon Musk, merging Tesla into SpaceX was crucial to achieving the vision that powered Tesla’s sky-high valuation. WSJ’s Asa Fitch explains what comes next for the electric car company.  Photo Illus</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称两家公司的特别董事会委员会表示，合并努力因无法就潜在的最大企业合并达成条款而终止。</li><li>关键细节：标题称SpaceX与特斯拉合并谈判失败，马斯克最忠实的粉丝感到被背叛。</li><li>影响：条件推断——如果合并谈判失败属实，可能影响投资者对马斯克旗下公司治理与协同的预期；但原文仅称谈判失败，影响程度不确定。</li></ul>
+        <a href="https://www.wsj.com/business/autos/tesla-spacex-merger-elon-musk-investors-3e7b8f0a" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🌍 World" data-title="塞尔维亚军工厂爆炸致11人死亡、超1600人受伤">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">13</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">塞尔维亚军工厂爆炸致11人死亡、超1600人受伤</h3><span class="card-title-en">Blasts at Serbian Arms Plant Kill 11, Injure More Than 1,600</span></div>
+        <span class="card-section" style="background:#333">🌍 World</span>
+        <time class="card-time">20:56</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-05434013/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">贝尔格莱德郊外的灾难引发爆炸物工厂周边大规模疏散，该工厂曾为乌克兰的军火库提供物资。</p><p class="card-dek-en">The disaster outside Belgrade prompted mass evacuations around the explosives factory, which has contributed to Ukraine’s arsenal.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步核查官方伤亡通报、爆炸原因、工厂是否确曾供应乌克兰，以及疏散范围和后续处置。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-05434013/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Photo: Marko Djurica/Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称当局下令疏散贝尔格莱德郊外人口6,600的Barič镇，爆炸始于当地时间3:40。</li><li>关键细节：标题称塞尔维亚军工厂爆炸致11人死亡、超1600人受伤。</li><li>影响：条件推断——如果伤亡和疏散信息属实，可能对当地应急响应及欧洲军备产业造成有限影响；若该厂供应乌克兰的关系属实，也可能引发供应链关注。</li></ul>
+        <a href="https://www.wsj.com/world/europe/blasts-at-serbian-arms-plant-kill-seven-injure-more-than-1-300-662e497f" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🌍 World" data-title="万斯警告若共和党拒绝民粹主义恐现“革命”">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">14</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">万斯警告若共和党拒绝民粹主义恐现“革命”</h3><span class="card-title-en">Vance Warns of ‘Revolution’ if GOP Rejects Populism</span></div>
+        <span class="card-section" style="background:#333">🌍 World</span>
+        <time class="card-time">20:02</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-30673740?width=80&height=520" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">此外，尼克·雷纳150万美元信托基金的激烈争夺，以及韦尔度假村成败攸关的冬季。</p><p class="card-dek-en">Plus, the bitter battle over Nick Reiner’s $1.5 million trust fund, and a make-or-break winter for Vail Resorts.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查万斯2028年竞选意向、采访原文及共和党方面回应。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-30673740?width=780&height=520" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Jacquelyn Martin/AP</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：万斯正考虑2028年总统竞选，并称其愿景是延续特朗普议程。</li><li>关键细节：万斯警告若共和党拒绝民粹主义，可能发生“革命”。</li><li>影响：条件推断——若共和党未回应财富不平等及住房、医疗成本上升，万斯警告美国可能面临“革命”式动荡；此为条件性表态，非已发生事实。</li></ul>
+        <a href="https://www.wsj.com/articles/vance-warns-of-revolution-if-gop-rejects-populism-07e37327" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🌍 World" data-title="2026年12月12日新闻测验">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">15</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">2026年12月12日新闻测验</h3><span class="card-title-en">News Quiz for Dec. 12, 2026</span></div>
+        <span class="card-section" style="background:#333">🌍 World</span>
+        <time class="card-time">19:00</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-17254456?width=80&height=853" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">用《华尔街日报》新闻测验测试你对本周事件的了解。</p><p class="card-dek-en">Test your knowledge of the week’s events with The Wall Street Journal News Quiz.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查该新闻测验对应的实际报道、发布日期及来源。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-17254456?width=1280&height=853" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Liesa Johannssen/Reuters; Jennifer Briggs/ZUMA Press; Kevin Dietsch/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要仅为版权声明和订阅提示，未提供具体新闻内容。</li><li>关键细节：标题显示这是Dec. 12, 2026的新闻测验。</li><li>影响：条件推断——若仅依据该材料，可能只能确认标题日期与订阅提示，无法评估任何新闻事件影响。</li></ul>
+        <a href="https://www.wsj.com/us-news/news-quiz-for-dec-12-2026-b8ed08e0" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="💻 Tech" data-title="软银因可能与Alice Huang有关联而出售数据中心初创公司">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">16</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">软银因可能与Alice Huang有关联而出售数据中心初创公司</h3><span class="card-title-en">SoftBank Sold Data-Center Startup Over Possible Alice Huang Link</span></div>
+        <span class="card-section" style="background:#0066cc">💻 Tech</span>
+        <time class="card-time">12:39</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-99603823?width=80&height=467" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">英伟达首席执行官黄仁勋曾向软银的孙正义大力推介SkyVault公司。</p><p class="card-dek-en">Nvidia CEO Jensen Huang had talked up the firm, SkyVault, to SoftBank’s Masayoshi Son.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查软银与SkyVault的官方声明、交易时间与金额，以及Alice Huang关联的具体性质。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-99603823?width=700&height=467" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>A facility in Lordstown, Ohio, where SoftBank had planned to manufacture SkyVault’s modular data centers. Kyle Grillot/Bloomberg News</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：据知情人士称，软银买入并迅速出售数据中心公司SkyVault，因担忧其可能与前Megaspeed高管Alice Huang有关联。</li><li>关键细节：软银出售一家数据中心初创公司，原因可能是其与Alice Huang存在关联。</li><li>影响：条件推断——如果相关关联担忧成立，可能影响软银在数据中心领域的投资审查和声誉管理；材料未说明交易金额与后续安排，实际影响不确定。</li></ul>
+        <a href="https://www.wsj.com/tech/softbank-sold-data-center-startup-over-possible-alice-huang-link-17683e1e" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="💻 Tech" data-title="Mamdani 的亚马逊法案对美国最大公司及其客户意味着什么">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">17</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">Mamdani 的亚马逊法案对美国最大公司及其客户意味着什么</h3><span class="card-title-en">What Mamdani’s Amazon Bill Means for America’s Largest Company—and Its Customers</span></div>
+        <span class="card-section" style="background:#0066cc">💻 Tech</span>
+        <time class="card-time">05:02</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-93158230?width=80&height=467" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">《配送保护法案》旨在扩大对工人的保护，但批评者称消费者将为此付出代价。</p><p class="card-dek-en">The Delivery Protection Act aims to expand worker protections, but critics say shoppers will pay the price.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：需核查法案全文、市议会表决进展，以及亚马逊和客户的公开回应。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-93158230?width=700&height=467" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>A worker loads packages on to an electric cargo vehicle at an Amazon delivery station last month in Brooklyn, N.Y. Michael Nagle/Bloomberg News</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，《Delivery Protection Act》由市议员 Tiffany Cabán 于2021年提出。</li><li>关键细节：标题提出，Mamdani 的亚马逊法案对美国最大公司及其客户意味着什么。</li><li>影响：条件推断——若该法案通过，可能改变亚马逊及其他仓库运营商在纽约与送货公司和快递员的合作方式，并影响客户；实际结果不确定。</li></ul>
+        <a href="https://www.wsj.com/tech/new-york-city-delivery-protecton-act-explained-a23dc835" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="📈 Markets" data-title="股市在大跌后企稳">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">18</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">股市在大跌后企稳</h3><span class="card-title-en">Stocks Stabilize After Big Drop</span></div>
+        <span class="card-section" style="background:#00853e">📈 Markets</span>
+        <time class="card-time">05:37</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-33280068?width=80&height=520" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">此外，美国国债收益率进一步下跌，航空股大幅上涨。</p><p class="card-dek-en">Plus, Treasury yields fall further and airline stocks take off</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步核查标普500、纳指、道指、国债收益率及航空股、戴尔、Principal Financial相关报道与官方数据。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-33280068?width=780&height=520" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Chris Beckett/ZUMA Press</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，标普500指数周四近3%暴跌后周五涨0.3%，纳斯达克涨1.1%，道指跌154点（0.3%）。</li><li>关键细节：标题称股市在大跌后企稳。</li><li>影响：条件推断——若市场继续认为美联储预期加息路径会放缓经济，收益率曲线趋平可能压制风险偏好；这是材料中的市场解读，非已发生事实。</li></ul>
+        <a href="https://www.wsj.com/finance/stocks/stocks-stabilize-after-big-drop-3bda7056" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🌍 World" data-title="欧洲处于战争边缘，无人愿承认">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">19</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">欧洲处于战争边缘，无人愿承认</h3><span class="card-title-en">Europe Is On the Brink of War. Nobody Wants To Admit It.</span></div>
+        <span class="card-section" style="background:#333">🌍 World</span>
+        <time class="card-time">11:00</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-04179702/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">俄罗斯正在升级一场影子冲突，这加剧了人们的担忧，即大规模伤亡事件可能很快就会发生。</p><p class="card-dek-en">Russia is escalating a shadow conflict, raising fears that a mass casualty event could happen soon.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查导弹事件是否获多方证实、北约部署细节及俄方回应。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-04179702/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Estonian Defence Forces personnel install antitank barriers and barbed wire at the Luhamaa border crossing with Russia in December. SERGEI GRITS/AP</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：波兰总理图斯克称俄罗斯计划对北约成员发动导弹袭击；有俄制Kh-101导弹落入波兰乡村，北约随后加强防空。</li><li>关键细节：欧洲处于战争边缘，但无人愿承认</li><li>影响：条件推断——如果相关报道属实，此类事件可能加剧北约与俄罗斯的紧张并推高误判风险。</li></ul>
+        <a href="https://www.wsj.com/world/europe/russia-shadow-war-europe-ukraine-4889acdf" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🌍 World" data-title="海湾闪亮摩天大楼何以成为重大脆弱点">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">20</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">海湾闪亮摩天大楼何以成为重大脆弱点</h3><span class="card-title-en">See How the Gulf’s Shimmering Skyscrapers Became a Big Point of Vulnerability</span></div>
+        <span class="card-section" style="background:#333">🌍 World</span>
+        <time class="card-time">11:00</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-06001363/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">低成本无人机和远程导弹已将这一地区经济实力的象征变成了攻击目标。</p><p class="card-dek-en">Low-cost drones and long-range missiles have turned symbols of the region’s economic prowess into targets.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查袭击次数、伤亡、受损建筑及责任方说法。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-06001363/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Damage was seen at Kingdom Tower in Riyadh, Saudi Arabia, on Wednesday following a Houthi attack. VIDEO: Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，中东战事扩大，玻璃幕墙高楼成为低成本无人机和远程导弹的象征性目标。</li><li>关键细节：海湾地区闪亮摩天大楼成为重大脆弱点</li><li>影响：条件推断——如果袭击持续，可能加剧海湾城市高层建筑的安全与保险压力，但影响范围需视后续核实。</li></ul>
+        <a href="https://www.wsj.com/world/middle-east/see-how-the-gulfs-shimmering-skyscrapers-became-a-big-point-of-vulnerability-6150a4cf" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🌍 World" data-title="印度总理受礼遇的加拿大之行：一次令人眩晕的外交重置">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">21</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">印度总理受礼遇的加拿大之行：一次令人眩晕的外交重置</h3><span class="card-title-en">Indian Prime Minister’s Feted Canada Trip Represents a Dizzying Diplomatic Reset</span></div>
+        <span class="card-section" style="background:#333">🌍 World</span>
+        <time class="card-time">08:52</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-38534234?width=80&height=466" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">印度总理纳伦德拉·莫迪的访问是在两国多年关系不和之后进行的，此时渥太华正采取“有原则且务实”的外交政策。</p><p class="card-dek-en">Narendra Modi’s visit comes after years of bad blood between the two countries, as Ottawa adopts a “principled and pragmatic” foreign policy.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查渥太华行程、军事礼遇安排、贸易协议谈判进展及官方发布。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-38534234?width=700&height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Indian Prime Minister Narendra Modi hosted a rally Friday in Toronto. Carlos Osorio/Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，莫迪开始为期两天的加拿大访问，在通常承办多伦多蓝鸟队比赛的体育场向数万名支持者讲话，这是其自2015年以来首次正式访问。</li><li>关键细节：标题称，印度总理受礼遇的加拿大之行代表一次令人眩晕的外交重置。</li><li>影响：条件推断——如果后续安排顺利，可能有助于缓和双边关系并推进贸易协议；但贸易目标能否实现取决于谈判结果。</li></ul>
+        <a href="https://www.wsj.com/world/americas/indian-prime-ministers-feted-canada-trip-represents-a-dizzying-diplomatic-reset-a5bee5f5" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🌍 World" data-title="特朗普拟以以色列关系正常化为条件搁置沙特核协议">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">22</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">特朗普拟以以色列关系正常化为条件搁置沙特核协议</h3><span class="card-title-en">Trump to Hold Up Saudi Nuclear Deal Over Israel Normalization</span></div>
+        <span class="card-section" style="background:#333">🌍 World</span>
+        <time class="card-time">04:49</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-63057145?width=80&height=466" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">据一名美国高级官员称，除非利雅得加入《亚伯拉罕协议》，否则美国不会最终敲定这项价值数十亿美元的民用核技术协议。</p><p class="card-dek-en">The U.S. won’t finalize the multibillion-dollar agreement for civil nuclear technology unless Riyadh joins the Abraham Accords, according to a senior U.S. official.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查美沙是否交换外交照会、该条件是否正式绑定协议，以及参议院反对的后续动作。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-63057145?width=700&height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>President Trump with Saudi Arabia‘s Mohammed bin Salman at the White House in November 2025. Saul Loeb/AFP/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称特朗普要求沙特先与以色列建交才可获得美国民用核技术，使有争议能源协议存疑；参议院反对者阻止未成，美沙可能很快交换外交照会。</li><li>关键细节：标题称特朗普将以以色列关系正常化为由搁置沙特核协议。</li><li>影响：条件推断——如果特朗普坚持该条件，美沙民用核协议推进可能受阻；但参议院阻止努力未成，协议仍可能推进。</li></ul>
+        <a href="https://www.wsj.com/politics/policy/trump-to-hold-up-saudi-nuclear-deal-over-israel-normalization-6bc19027" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="Pepper…and Salt（胡椒与盐）">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">23</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">Pepper…and Salt（胡椒与盐）</h3><span class="card-title-en">Pepper…and Salt</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">13:00</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-44440852?width=80&size=0.667" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">摘要包含版权声明和WSJ订阅提示。</p><p class="card-dek-en">Pepper…and Salt</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查该条目是否对应可公开访问的新闻正文及其真实标题与内容。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-44440852?width=800&size=0.667" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></figure>
+        <ul class="card-bullets"><li>核心事实：摘要包含版权声明和WSJ订阅提示。</li><li>关键细节：标题为“Pepper…and Salt”。</li><li>影响：条件推断——若仅依据该文本，可能只影响订阅阅读流程，不构成可核验新闻事实。</li></ul>
+        <a href="https://www.wsj.com/opinion/pepperand-salt-5a84d8e2" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="华盛顿是否有人想避免债务危机？">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">24</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">华盛顿是否有人想避免债务危机？</h3><span class="card-title-en">Does Anyone in Washington Want to Avoid a Debt Crisis?</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:50</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-87133354?width=80&size=1.501" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">今日的国会辩论暴露了两党的鲁莽。</p><p class="card-dek-en">Today’s congressional debate reveals the recklessness of both parties.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查参议院拨款法案进展、政府停摆风险及财政部债务利息数据。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-87133354?width=1280&size=1.501" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Senate Majority Leader John Thune (R., S.D.) speaks to reporters at the U.S. Capitol on Friday.   Anna Rose Layden/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要引用 Journal 头条称，参议院在通过避免停摆的拨款法案时遇阻。</li><li>关键细节：标题以问句询问华盛顿是否有人想避免债务危机。</li><li>影响：条件推断——如果拨款法案延迟持续，可能增加政府停摆风险；文本未证明延迟与债务危机存在因果。</li></ul>
+        <a href="https://www.wsj.com/opinion/does-anyone-in-washington-want-to-avoid-a-debt-crisis-49f31d3b" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="共和党最后日子或被浪费">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">25</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">共和党最后日子或被浪费</h3><span class="card-title-en">Squandering the GOP’s Final Days</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:48</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-27237054/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">参议院可能会优先审议一项包含大量拨款条款的农业法案，而非法官任命、国防和国家安全事务。</p><p class="card-dek-en">The Senate may put a pork-filled farm bill ahead of judges, defense and national security.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查参议院实际议程、农场法案内容及法官与提名确认进度。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-27237054/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Unruly Republic: Credit Alexandria Ocasio-Cortez with grasping her own limitations by deciding not to run for the Presidency.  Photo: Anna Moneymaker/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称有11名法官待确认，另有103名行政提名。</li><li>关键细节：标题指共和党最后的日子可能被浪费。</li><li>影响：条件推断——如果参议院共和党推进含猪肉桶拨款的农场法案，可能挤占确认法官、行政提名和国防立法的时间。</li></ul>
+        <a href="https://www.wsj.com/opinion/squandering-the-gops-final-days-dda81dde" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="美国律师协会（ABA）为其政治偏向付出代价">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">26</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">美国律师协会（ABA）为其政治偏向付出代价</h3><span class="card-title-en">The ABA Pays for Its Political Bias</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:44</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-39416475/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">律师协会滥用了其作为法学院认证机构的特权。</p><p class="card-dek-en">The bar association abused its privilege as law school accreditor.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查教育部终止认可的正式文件、ABA回应及受影响法学院的认证安排。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-39416475/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>With only hours to spare, lawmakers rush to fund the government. Plus, Republicans advance a farm bill that lets states off the hook for astronomical error rates in the SNAP program. And the House pas</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，ABA法律教育与律师资格准入委员会有26次未满足维持认可资质的要求。</li><li>关键细节：标题称ABA为其政治偏向付出代价。</li><li>影响：条件推断——如果该终止决定维持，可能影响ABA对美国法学院的认证角色及其联邦认可地位。</li></ul>
+        <a href="https://www.wsj.com/opinion/the-aba-pays-for-its-political-bias-1aef554b" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="威斯康星州公共工会取得控制权">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">27</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">威斯康星州公共工会取得控制权</h3><span class="card-title-en">Public Unions Take Control in Wisconsin</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:42</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-16730056/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">麦迪逊民主党人计划废除第10号法案，该法案涉及公共工会的集体谈判、工作权以及学校选择。</p><p class="card-dek-en">Madison Democrats aim to repeal Act 10 on collective bargaining for public unions, right to work and school choice.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查威斯康星州相关立法状态、Act 10是否及如何于2027年终止，以及公共工会谈判和认证规则的实际变化。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-16730056/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Journal Editorial Report: The week’s best and worst from Allysia Finley, Kyle Peterson and Kim Strassel.  Photo: Mike Blake/Reuters/Carlos Barria/Reuters/Jim Lo Scalzo/EPA/Shutterstock</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要提到，2011年由时任共和党州长Scott Walker推动的Act 10限制公共工会集体谈判；摘要还称一代纳税人友好政策定于2027年终止。</li><li>关键细节：威斯康星州公共工会取得控制权</li><li>影响：条件推断——如果摘要所述政策变化发生，可能影响威斯康星州公共工会的集体谈判与会员认证安排；实际影响取决于立法与执行。</li></ul>
+        <a href="https://www.wsj.com/opinion/public-unions-take-control-in-wisconsin-083c33b3" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="密歇根“言论警察”在法院败诉">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">28</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">密歇根“言论警察”在法院败诉</h3><span class="card-title-en">Michigan’s Speech Police Lose in Court</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:39</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-66156561/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">一项恶劣的11月3日投票措施已被否决。</p><p class="card-dek-en">An egregious Nov. 3 ballot measure is already knocked down.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查法院裁定原文、Proposal 2具体条款与适用范围，以及后续诉讼进展。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-66156561/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Kim Strassel speaks with Senate Majority Leader John Thune about the end game in the lame-duck session, the merits of the filibuster, the GOP Senate's record, and his goals for his party in the minori</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：联邦法院阻止密歇根执行Proposal 2（公投提案）的主要部分，并授予临时限制令阻止州对Mackinac Center for Public Policy执行该法。</li><li>关键细节：密歇根的“言论警察”在法院败诉。</li><li>影响：条件推断——如果该临时限制令持续，可能使Mackinac Center暂不受州依Proposal 2对该中心执法的约束；更广泛影响取决于后续裁决。</li></ul>
+        <a href="https://www.wsj.com/opinion/michigan-proposal-2-court-order-paul-maloney-8454d1cc" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="许可法升级较旧资源">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">29</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">许可法升级较旧资源</h3><span class="card-title-en">The Permitting Law Upgrades Older Resources</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:36</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-39542416/?size=1.5&width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">该法简化了现有基础设施更新的审批流程。</p><p class="card-dek-en">It streamlines approvals for updates to existing infrastructure.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查法案文本、监管机构规则、公用事业评估范围及成本收益认定标准。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-39542416/?size=1.5&width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Shahrzad Rasekh/Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称《Bipartisan American Affordability and Jobs Act》第2109条要求联邦监管机构让部分公用事业定期评估输电系统，并在经济收益超过成本时部署先进电网技术（如高性能导体和传感器）。</li><li>关键细节：许可法升级较旧资源。</li><li>影响：条件推断——如果该法按摘要所述实施，可能推动部分公用事业评估并升级现有输电系统；实际效果取决于监管细则与成本收益判断。</li></ul>
+        <a href="https://www.wsj.com/opinion/the-permitting-law-upgrades-older-resources-7447506a" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="观点：Potomac Watch">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">30</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">观点：Potomac Watch</h3><span class="card-title-en">Opinion: Potomac Watch</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:29</time>
+        <img class="card-thumb" src="https://images.wsj.net/im-946945?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">距离政府停摆仅剩数小时，议员们匆忙通过拨款法案。此外，共和党人推进一项农业法案，使各州免于承担SNAP计划中天文数字般错误率的责任。众议院还通过了一项限制官员股票交易的计划。</p><p class="card-dek-en">With only hours to spare, lawmakers rush to fund the government. Plus, Republicans advance a farm bill that lets states off the hook for astronomical error rates in the SNAP program. And the House passes a plan to limit stock trading by officials.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查政府拨款是否通过、农业法案中SNAP条款、众议院股票交易限制方案的具体内容与进展。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-946945?width=1280" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，议员在时间紧迫之际匆忙为政府提供资金；共和党推进让各州在SNAP计划高错误率上免责的农业法案；众议院通过限制官员股票交易的方案。</li><li>关键细节：标题显示为观点栏目“Potomac Watch”。</li><li>影响：条件推断——如果这些立法进展属实，可能影响政府拨款、SNAP计划错误率责任分配及官员股票交易限制；具体影响取决于法案文本和后续程序。</li></ul>
+        <a href="https://www.wsj.com/podcasts/opinion-potomac-watch/congress-races-to-stop-a-shutdown-as-the-gop-retreats-on-food-stamps/DA567F5D-B433-4742-A84B-BD30123A8F81" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="card" data-section="🏢 Business" data-title="委内瑞拉石油业恢复营业">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="card-num">31</span>
+        <div class="card-titles"><span class="field-label">标题</span><h3 class="card-title">委内瑞拉石油业恢复营业</h3><span class="card-title-en">Venezuela’s Oil Industry Is Back in Business</span></div>
+        <span class="card-section" style="background:#8b572a">🏢 Business</span>
+        <time class="card-time">06:28</time>
+        <img class="card-thumb" src="https://opinion-images.wsj.net/im-33327121/social?width=80" loading="lazy">
+      </div>
+      <div class="card-preview">
+        <span class="field-label">导语</span><p class="card-dek">在美国新合作框架下，随着外国投资涌入委内瑞拉，出口量上升。</p><p class="card-dek-en">Under a new partnership with the U.S., exports are up as foreign investment pours into the country.</p>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查五角大楼是否确已入股 North American Blue Energy Partners，并核实17个油田的产量说法。</p></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-33327121/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Journal Editorial Report: The week’s best and worst from Allysia Finley, Kyle Peterson and Kim Strassel.  Photo: Mike Blake/Reuters/Carlos Barria/Reuters/Jim Lo Scalzo/EPA/Shutterstock</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，美国承诺推动委内瑞拉政治改革和经济振兴后，五角大楼入股作者公司 North American Blue Energy Partners，并正快速扩大其管理的17个油田产量。</li><li>关键细节：标题称委内瑞拉石油业已恢复营业。</li><li>影响：条件推断——若该说法成立，可能影响外界对委内瑞拉石油投资风险的评估。</li></ul>
+        <a href="https://www.wsj.com/opinion/venezuelas-oil-industry-is-back-in-business-d07b939e" target="_blank" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </div>
+        </div>
+    </div>
+
+    <footer class="page-footer">
+        Generated at 2026-12-13 04:02 HKT &middot; Source: Wall Street Journal
+    </footer>
+
+    <script>
+        function toggleCard(header) {
+            const card = header.parentElement;
+            card.classList.toggle('expanded');
+        }
+
+        // 板块筛选
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.onclick = function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const filter = this.dataset.filter;
+                document.querySelectorAll('.card').forEach(c => {
+                    if (filter === 'all' || c.dataset.section === filter) {
+                        c.classList.remove('hidden');
+                    } else {
+                        c.classList.add('hidden');
+                    }
+                });
+            };
+        });
+
+        // 搜索
+        function filterSearch(q) {
+            q = q.toLowerCase();
+            const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+            document.querySelectorAll('.card').forEach(c => {
+                const title = c.dataset.title.toLowerCase();
+                const sectionMatch = (activeFilter === 'all' || c.dataset.section === activeFilter);
+                const titleMatch = (!q || title.indexOf(q) !== -1);
+                if (sectionMatch && titleMatch) {
+                    c.classList.remove('hidden');
+                } else {
+                    c.classList.add('hidden');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
