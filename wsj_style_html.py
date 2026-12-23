@@ -488,39 +488,88 @@ def generate_html(articles, date_str, generated_at):
 </html>'''
 
 
-def generate_index(articles, date_str):
-    """索引页"""
-    items = []
-    for i, a in enumerate(articles, 1):
-        title = a.get('title', '')
-        url = a.get('url') or a.get('link', '')
-        section = a.get('section', '')
-        items.append(
-            f'<li><a href="{url}" target="_blank">{i}. {title}</a>'
-            f' <span style="color:#999;font-size:12px">{section}</span></li>'
-        )
+def generate_index(articles, date_str, docs_dir=None):
+    """门户首页：今日简报入口 + 最近各期入口（扫描 docs 目录）"""
+    from pathlib import Path
+
+    docs = Path(docs_dir) if docs_dir else Path.home() / 'wsj-briefing' / 'docs'
+    pages = []
+    try:
+        candidates = sorted(docs.glob('wsj-????-??-??.html'), reverse=True)[:40]
+    except OSError:
+        candidates = []
+    for p in candidates:
+        m = re.fullmatch(r'wsj-(\d{4}-\d{2}-\d{2})\.html', p.name)
+        if not m:
+            continue
+        try:
+            n = p.read_text(encoding='utf-8', errors='ignore').count('<article class="card"')
+        except OSError:
+            continue
+        pages.append((m.group(1), n))
+
+    def weekday_cn(d):
+        try:
+            wd = datetime.strptime(d, '%Y-%m-%d').weekday()
+            return '一二三四五六日'[wd]
+        except Exception:
+            return ''
+
+    hero = pages[0] if pages else (date_str, len(articles))
+    rest = pages[1:]
+
+    hero_html = f'''
+    <a class="hero" href="wsj-{hero[0]}.html">
+      <span class="hero-kicker">最新一期 · {hero[0]} 周{weekday_cn(hero[0])}</span>
+      <h2>WSJ 日报 · {hero[1]} 篇</h2>
+      <p>卡片式阅读：封面、导语、要点与原文，点击即可展开。</p>
+      <span class="hero-cta">打开今日简报 →</span>
+    </a>'''
+
+    cards_html = ''
+    if rest:
+        cards_html = '<h3 class="section-title">往期简报</h3><div class="grid">' + ''.join(
+            f'<a class="ed" href="wsj-{d}.html">'
+            f'<strong>{d}</strong>'
+            f'<span>周{weekday_cn(d)} · {n} 篇</span>'
+            f'</a>' for d, n in rest
+        ) + '</div>'
 
     return f'''<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WSJ日报 — 索引</title>
+<title>WSJ 日报 · 门户</title>
 <style>
-body {{ font-family: Georgia, serif; padding: 20px; max-width: 720px; margin: 0 auto; background: #fff; color: #333; }}
-h1 {{ font-family: Helvetica Neue, Arial, sans-serif; font-size: 24px; font-weight: 700; border-bottom: 3px double #111; padding-bottom: 8px; }}
-h1 span {{ color: #c00; }}
-p {{ font-family: Helvetica Neue, Arial, sans-serif; font-size: 12px; color: #999; }}
-li {{ list-style: none; margin: 6px 0; padding: 8px 0; border-bottom: 1px solid #ddd; }}
-a {{ color: #111; text-decoration: none; font-size: 14px; }}
-a:hover {{ color: #c00; }}
+  *, *::before, *::after {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{ font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #f0f2f5; color: #1a1a1a; line-height: 1.55; -webkit-font-smoothing: antialiased; }}
+  .wrap {{ max-width: 900px; margin: 0 auto; padding: 28px 16px 48px; }}
+  .brand {{ display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; }}
+  .brand h1 {{ font-size: 24px; font-weight: 800; color: #c41e3a; letter-spacing: -0.3px; }}
+  .brand h1 span {{ color: #1a1a1a; }}
+  .brand p {{ font-size: 12px; color: #999; }}
+  .hero {{ display: block; text-decoration: none; background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.07); border-left: 5px solid #c41e3a; margin-bottom: 22px; }}
+  .hero:hover {{ box-shadow: 0 8px 24px rgba(0,0,0,.12); }}
+  .hero-kicker {{ font-size: 12px; color: #999; letter-spacing: .5px; }}
+  .hero h2 {{ font-size: 22px; margin: 6px 0 6px; color: #1a1a1a; }}
+  .hero p {{ font-size: 13.5px; color: #666; margin-bottom: 12px; }}
+  .hero-cta {{ display: inline-block; font-size: 13px; font-weight: 700; color: #c41e3a; }}
+  .section-title {{ font-size: 13px; color: #999; text-transform: uppercase; letter-spacing: 1px; margin: 6px 0 10px; }}
+  .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }}
+  .ed {{ display: flex; flex-direction: column; gap: 3px; background: #fff; border-radius: 9px; padding: 12px 13px; text-decoration: none; color: #1a1a1a; box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid transparent; }}
+  .ed:hover {{ border-color: #c41e3a; }}
+  .ed strong {{ font-size: 14px; font-weight: 700; }}
+  .ed span {{ font-size: 11.5px; color: #999; }}
+  footer {{ margin-top: 28px; font-size: 11px; color: #aaa; text-align: center; }}
 </style>
 </head>
 <body>
-<h1><span>WSJ</span> 日报</h1>
-<p>{date_str} &middot; {len(articles)}篇文章</p>
-<ul>
-{''.join(items)}
-</ul>
+<div class="wrap">
+  <div class="brand"><h1>WSJ <span>日报</span></h1><p>个人阅读门户</p></div>
+  {hero_html}
+  {cards_html}
+  <footer>共 {len(pages)} 期 · 每日 04:00 自动更新</footer>
+</div>
 </body>
 </html>'''
