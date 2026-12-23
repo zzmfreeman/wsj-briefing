@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""WSJ 仪表盘风格 HTML 生成器 v4
-- 顶部统计栏 + 板块饼图
-- 左侧板块筛选 + 搜索
-- 卡片默认折叠(标题+导语+洞察)，点击展开(图片+摘要bullets)
+"""WSJ 卡片流 HTML 生成器 v5
+- 顶部统计 + 板块筛选 + 搜索
+- 每篇报道一张卡片：封面图、分类标签、时间、阅读时长、标题、导语
+- 点击卡片弹出详情（大图、核心事实、洞察、原文链接）
+- 洞察不再出现在首屏
+- 按重要度排序，前 5 篇进入「今日精读」
 """
 
+import html as _html
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -18,6 +21,17 @@ SECTION_COLORS = {
     '🏢 Business': '#8b572a',
     '📌 未读回顾':  '#6b3fa0',
 }
+
+SECTION_WEIGHT = {
+    '🇨🇳 中文版': 20,
+    '💻 Tech': 15,
+    '📈 Markets': 15,
+    '🌍 World': 10,
+    '🏢 Business': 10,
+}
+
+KEYWORDS_HOT = ['AI', '人工智能', '芯片', '英伟达', '关税', '美联储', '利率', '通胀',
+                '中国', '美国', '特朗普', '战争', '制裁', '衰退', '油价', '股市']
 
 
 def _parse_summary(summary):
@@ -35,7 +49,6 @@ def _parse_summary(summary):
 
         bullet_lines = bullet_part.replace("|||BULLETS|||", "").split("|||")
         bullets = [b.strip() for b in bullet_lines if b.strip()]
-        # 确保每条 bullet 有正确前缀
         prefixes = ["核心事实：", "关键细节：", "影响："]
         for i, b in enumerate(bullets):
             if i < len(prefixes) and not b.startswith(prefixes[i]):
@@ -45,148 +58,188 @@ def _parse_summary(summary):
                         break
                 bullets[i] = prefixes[i] + b
     else:
-        # Fallback: 纯文本摘要，按句号分拆为 bullets
         sentences = re.split(r'(?<=[。！？])\s*', summary)
         bullets = [s.strip() for s in sentences if len(s.strip()) > 10][:3]
 
     return (bullets, insight)
 
 
-def _card(a, num):
-    """生成单篇文章卡片（仪表盘折叠式）"""
-    title = a.get('title', '')
-    title_en = a.get('title_en', '')
-    url = a.get('url') or a.get('link', '')
-    img = a.get('image', '')
-    img_thumb = a.get('image_thumb', '')  # 首页缩略图（小图）
-    if not img_thumb and img:
-        # 从高清图URL生成缩略图URL（WSJ im-XXX 格式）
-        img_thumb = re.sub(r'width=\d+', 'width=80', img) if 'width=' in img else img + ('&' if '?' in img else '?') + 'width=80'
-    img_caption = a.get('image_caption', '')
+def _published_dt(a):
+    pub = a.get('published', '')
+    if not pub:
+        return None
+    try:
+        dt = datetime.fromisoformat(pub.replace('Z', '+00:00'))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+def _importance(a, now):
+    """透明启发式：新鲜度 + 板块 + 内容完整度 + 热点词。不是模型评分。"""
+    score = 0
+    dt = _published_dt(a)
+    if dt:
+        hours = max(0.0, (now - dt.astimezone(SH_TZ)).total_seconds() / 3600)
+        score += 40 if hours <= 12 else 30 if hours <= 24 else 20 if hours <= 48 else 10
+    score += SECTION_WEIGHT.get(a.get('section', ''), 5)
+    if a.get('image'):
+        score += 8
+    bullets, _ = _parse_summary(a.get('ai_summary') or a.get('summary') or '')
+    score += 8 if len(bullets) >= 2 else 0
+    title = (a.get('title') or '') + ' ' + (a.get('lead') or '')
+    if any(k in title for k in KEYWORDS_HOT):
+        score += 10
+    return score
+
+
+def _read_minutes(a):
+    text = (a.get('lead') or '') + (a.get('ai_summary') or '') + (a.get('summary') or '')
+    chars = len(re.sub(r'[\s|]+', '', text))
+    return max(1, round(chars / 400))
+
+
+def _thumb(url, width=480):
+    if not url:
+        return ''
+    if 'width=' in url:
+        return re.sub(r'width=\d+', 'width=%d' % width, url)
+    return url + ('&' if '?' in url else '?') + 'width=%d' % width
+
+
+def _card(a, num, level):
+    """生成单篇文章卡片（网格卡片 + 弹层详情）"""
+    raw_title = a.get('title', '') or ''
+    title_en = a.get('title_en', '') or ''
+    url = a.get('url') or a.get('link', '') or ''
+    img = a.get('image', '') or ''
+    img_caption = a.get('image_caption', '') or ''
     lead = a.get('lead', '') or ''
-    lead_en = a.get('lead_en', '')
+    lead_en = a.get('lead_en', '') or ''
     summary = a.get('ai_summary', '') or a.get('summary', '') or ''
-    section = a.get('section', '')
-    pub_time = a.get('published', '')
+    section = a.get('section', '') or ''
     source = a.get('source', '')
+
+    e = lambda v: _html.escape(str(v), quote=False)
+    ea = lambda v: _html.escape(str(v), quote=True)
 
     sec_color = SECTION_COLORS.get(section, '#333')
     is_rss = source == 'rss'
 
-    # 标题：中文主标题 + 英文副标题
-    if is_rss and title_en and title_en != title:
-        title_html = f'<span class="field-label">标题</span><h3 class="card-title">{title}</h3><span class="card-title-en">{title_en}</span>'
-    else:
-        title_html = f'<span class="field-label">标题</span><h3 class="card-title">{title}</h3>'
-
-    # 导语：完整显示（首页可见）
-    lead_html = ''
-    if lead:
-        lead_html = f'<span class="field-label">导语</span><p class="card-dek">{lead}</p>'
-    if is_rss and lead_en and lead_en != lead:
-        lead_html += f'<p class="card-dek-en">{lead_en}</p>'
-
-    # 结构化摘要
     bullets, insight = _parse_summary(summary)
 
-    # 图片（展开时显示）
-    img_html = ''
-    if img:
-        cap_html = f'<figcaption>{img_caption}</figcaption>' if img_caption else ''
-        img_html = f'<figure class="card-hero"><img src="{img}" alt="" loading="lazy" onerror="this.parentElement.style.display=\'none\'">{cap_html}</figure>'
+    time_str = ''
+    dt = _published_dt(a)
+    if dt:
+        time_str = dt.astimezone(SH_TZ).strftime('%m-%d %H:%M')
+    elif a.get('published'):
+        time_str = str(a.get('published'))[:10]
 
-    # bullets（展开时显示）
+    title_en_html = f'<p class="card-title-en">{e(title_en)}</p>' if (is_rss and title_en and title_en != raw_title) else ''
+    lead_en_html = f'<p class="card-dek-en">{e(lead_en)}</p>' if (is_rss and lead_en and lead_en != lead) else ''
+
+    media = (f'<div class="card-media"><img src="{ea(_thumb(img))}" alt="" loading="lazy" '
+             f'onerror="this.parentElement.classList.add(\'no-img\')"></div>'
+             if img else '<div class="card-media no-img"></div>')
+
+    hero = (f'<figure class="card-hero"><img src="{ea(img)}" alt="" loading="lazy" '
+            f'onerror="this.parentElement.style.display=\'none\'">'
+            + (f'<figcaption>{e(img_caption)}</figcaption>' if img_caption else '') + '</figure>') if img else ''
+
     bullets_html = ''
     if bullets:
-        items = ''.join(f'<li>{b}</li>' for b in bullets)
-        bullets_html = f'<ul class="card-bullets">{items}</ul>'
+        bullets_html = '<ul class="card-bullets">' + ''.join(f'<li>{e(b)}</li>' for b in bullets) + '</ul>'
     elif summary:
-        bullets_html = f'<p class="card-body-text">{summary}</p>'
+        bullets_html = f'<p class="card-body-text">{e(summary)}</p>'
 
-    # 洞察（首页可见）
     insight_html = ''
     if insight:
-        insight_html = f'<div class="card-insight"><span class="insight-label">洞察</span><p>{insight}</p></div>'
+        insight_html = f'<div class="card-insight"><span class="insight-label">洞察</span><p>{e(insight)}</p></div>'
 
-    # 原文链接
-    link_html = f'<a href="{url}" target="_blank" class="card-cta">阅读原文 &rarr;</a>' if url else ''
-
-    # 时间
-    time_str = ''
-    if pub_time:
-        try:
-            dt = datetime.fromisoformat(pub_time.replace('Z', '+00:00'))
-            time_str = dt.astimezone(SH_TZ).strftime('%H:%M')
-        except Exception:
-            time_str = pub_time[:10]
+    link_html = f'<a href="{ea(url)}" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>' if url else ''
 
     return f'''
-    <div class="card" data-section="{section}" data-title="{title}">
-      <div class="card-header" onclick="toggleCard(this)">
-        <span class="card-num">{num:02d}</span>
-        <div class="card-titles">{title_html}</div>
-        <span class="card-section" style="background:{sec_color}">{section}</span>
-        {f'<time class="card-time">{time_str}</time>' if time_str else ''}
-        {f'<img class="card-thumb" src="{img_thumb}" loading="lazy">' if img_thumb else ''}
+    <article class="card" id="card-{num}" data-section="{ea(section)}" data-title="{ea(raw_title)}" data-level="{level}">
+      {media}
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:{sec_color}">{e(section)}</span>
+          {f'<time class="card-time">{e(time_str)}</time>' if time_str else ''}
+          <span class="card-read">≈{_read_minutes(a)} 分钟</span>
+        </div>
+        <h3 class="card-title">{e(raw_title)}</h3>
+        {title_en_html}
+        <p class="card-dek">{e(lead)}</p>
+        {lead_en_html}
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
       </div>
-      <div class="card-preview">
-        {lead_html}
-        {insight_html}
-      </div>
-      <div class="card-detail">
-        {img_html}
+      <div class="card-detail" hidden>
+        {hero}
         {bullets_html}
+        {insight_html}
         {link_html}
       </div>
-    </div>'''
+    </article>'''
 
 
 def generate_html(articles, date_str, generated_at):
-    """生成仪表盘风格 HTML 页面"""
+    """生成卡片流 HTML 页面"""
 
-    article_num = 0
-    all_cards = []
+    now = datetime.now(SH_TZ)
+    scored = []
     for a in articles:
-        article_num += 1
-        all_cards.append(_card(a, article_num))
+        scored.append((_importance(a, now), a))
+    scored.sort(key=lambda x: x[0], reverse=True)
 
-    cards_html = '\n'.join(all_cards)
+    cards = []
+    top_items = []
+    for num, (score, a) in enumerate(scored, 1):
+        level = 'high' if score >= 60 else 'medium' if score >= 40 else 'low'
+        cards.append(_card(a, num, level))
+        if num <= 5:
+            top_items.append((num, a))
 
-    # 统计板块分布
+    cards_html = '\n'.join(cards)
+
+    top_html = ''
+    if top_items:
+        rows = ''.join(
+            f'<li><a href="#card-{n}" data-card="card-{n}">'
+            f'<span class="top-num">{i}</span>'
+            f'<span class="top-text"><strong>{_html.escape(str(a.get("title", "")))}</strong>'
+            f'<em>{_html.escape(str(a.get("lead", ""))[:90])}</em></span></a></li>'
+            for i, (n, a) in enumerate(top_items, 1)
+        )
+        top_html = f'<section class="top5"><h2>今日精读 <span>按新鲜度与板块权重排序</span></h2><ol>{rows}</ol></section>'
+
     sections = {}
     for a in articles:
         s = a.get('section', '')
         sections[s] = sections.get(s, 0) + 1
 
-    # 饼图 CSS conic-gradient
     total = len(articles)
     pie_parts = []
     angle = 0
     for sec in SECTION_COLORS:
         if sec not in sections:
             continue
-        count = sections[sec]
-        pct = count / total if total else 0
-        color = SECTION_COLORS.get(sec, '#333')
+        pct = sections[sec] / total if total else 0
         end_angle = angle + pct * 360
-        pie_parts.append(f"{color} {angle}deg {end_angle}deg")
+        pie_parts.append(f"{SECTION_COLORS.get(sec, '#333')} {angle}deg {end_angle}deg")
         angle = end_angle
     for sec, count in sections.items():
         if sec in SECTION_COLORS:
             continue
         pct = count / total if total else 0
-        color = SECTION_COLORS.get(sec, '#333')
         end_angle = angle + pct * 360
-        pie_parts.append(f"{color} {angle}deg {end_angle}deg")
+        pie_parts.append(f"{SECTION_COLORS.get(sec, '#333')} {angle}deg {end_angle}deg")
         angle = end_angle
     pie_css = " ".join(pie_parts)
 
-    # 板块筛选按钮（按SECTION_COLORS定义顺序排列）
     filter_btns = '<button class="filter-btn active" data-filter="all">全部</button>'
     for sec in SECTION_COLORS:
         if sec in sections:
-            count = sections[sec]
-            filter_btns += f'<button class="filter-btn" data-filter="{sec}">{sec} <span class="filter-count">{count}</span></button>'
+            filter_btns += f'<button class="filter-btn" data-filter="{sec}">{sec} <span class="filter-count">{sections[sec]}</span></button>'
     for sec, count in sections.items():
         if sec not in SECTION_COLORS:
             filter_btns += f'<button class="filter-btn" data-filter="{sec}">{sec} <span class="filter-count">{count}</span></button>'
@@ -207,414 +260,136 @@ def generate_html(articles, date_str, generated_at):
             --text-sec: #666;
             --text-light: #999;
             --accent: #c41e3a;
-            --border: #e0e0e0;
-            --shadow: 0 1px 4px rgba(0,0,0,0.06);
-            --shadow-hover: 0 4px 16px rgba(0,0,0,0.12);
+            --border: #e3e5e8;
+            --shadow: 0 1px 3px rgba(0,0,0,0.07);
+            --shadow-hover: 0 8px 24px rgba(0,0,0,0.14);
             --insight-bg: #f0f4ff;
             --insight-border: #4a7ab5;
-            --dek-bg: #f5f5f5;
         }}
 
         body {{
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
             background: var(--bg);
             color: var(--text);
-            line-height: 1.6;
+            line-height: 1.55;
             -webkit-font-smoothing: antialiased;
         }}
 
-        /* ── 顶部统计栏 ── */
+        /* ── 顶部 ── */
         .dashboard-header {{
             background: var(--card-bg);
             border-bottom: 1px solid var(--border);
-            padding: 14px 24px;
+            padding: 12px 20px;
             position: sticky;
             top: 0;
             z-index: 100;
             display: flex;
             align-items: center;
-            gap: 20px;
+            gap: 16px;
             flex-wrap: wrap;
         }}
-        .dashboard-header h1 {{
-            font-size: 22px;
-            font-weight: 700;
-            color: var(--accent);
-            letter-spacing: -0.3px;
-        }}
-        .dashboard-header h1 span {{
-            color: var(--text);
-        }}
-        .stat-pill {{
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            color: var(--text-sec);
-        }}
-        .stat-pill strong {{
-            color: var(--text);
-            font-size: 16px;
-        }}
+        .dashboard-header h1 {{ font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.3px; }}
+        .dashboard-header h1 span {{ color: var(--text); }}
+        .stat-pill {{ display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-sec); }}
+        .stat-pill strong {{ color: var(--text); font-size: 16px; }}
+        .pie-chart {{ width: 28px; height: 28px; border-radius: 50%; background: conic-gradient({pie_css}); position: relative; flex-shrink: 0; }}
+        .pie-chart::after {{ content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 14px; height: 14px; border-radius: 50%; background: var(--card-bg); }}
+        .search-box {{ margin-left: auto; padding: 6px 14px; border: 1px solid var(--border); border-radius: 20px; font-size: 13px; width: 200px; outline: none; }}
+        .search-box:focus {{ border-color: var(--accent); }}
 
-        /* 饼图 */
-        .pie-chart {{
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: conic-gradient({pie_css});
-            position: relative;
-            flex-shrink: 0;
-        }}
-        .pie-chart::after {{
-            content: '';
-            position: absolute;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: 16px; height: 16px;
-            border-radius: 50%;
-            background: var(--card-bg);
-        }}
+        /* ── 布局 ── */
+        .dashboard-body {{ display: flex; max-width: 1240px; margin: 0 auto; padding: 14px; gap: 6px; }}
+        .sidebar {{ width: 168px; flex-shrink: 0; position: sticky; top: 62px; align-self: flex-start; padding: 12px; background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); }}
+        .sidebar h3 {{ font-size: 11px; text-transform: uppercase; color: var(--text-light); letter-spacing: 1px; margin-bottom: 8px; }}
+        .filter-btn {{ display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; padding: 6px 9px; margin-bottom: 3px; border: none; background: none; font-size: 12.5px; cursor: pointer; border-radius: 6px; color: var(--text-sec); }}
+        .filter-btn:hover {{ background: var(--bg); }}
+        .filter-btn.active {{ background: var(--accent); color: #fff; font-weight: 600; }}
+        .filter-count {{ font-size: 11px; color: var(--text-light); background: var(--bg); padding: 1px 6px; border-radius: 8px; }}
+        .filter-btn.active .filter-count {{ background: rgba(255,255,255,0.2); color: rgba(255,255,255,0.85); }}
 
-        .search-box {{
-            margin-left: auto;
-            padding: 6px 14px;
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            font-size: 13px;
-            width: 220px;
-            outline: none;
-            transition: border-color 0.15s;
-        }}
-        .search-box:focus {{
-            border-color: var(--accent);
-        }}
+        .main-col {{ flex: 1; min-width: 0; }}
 
-        /* ── 主布局 ── */
-        .dashboard-body {{
-            display: flex;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 12px;
-        }}
+        /* ── 今日精读 ── */
+        .top5 {{ background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 14px; }}
+        .top5 h2 {{ font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 8px; display: flex; align-items: baseline; gap: 8px; }}
+        .top5 h2 span {{ font-size: 11px; color: var(--text-light); font-weight: 400; }}
+        .top5 ol {{ list-style: none; }}
+        .top5 li {{ border-top: 1px solid #f0f0f0; }}
+        .top5 li:first-child {{ border-top: none; }}
+        .top5 a {{ display: flex; gap: 10px; padding: 7px 2px; text-decoration: none; color: var(--text); }}
+        .top5 a:hover {{ color: var(--accent); }}
+        .top-num {{ font-size: 13px; font-weight: 800; color: var(--border); min-width: 18px; }}
+        .top-text {{ display: flex; flex-direction: column; min-width: 0; }}
+        .top-text strong {{ font-size: 13.5px; font-weight: 600; line-height: 1.35; }}
+        .top-text em {{ font-style: normal; font-size: 12px; color: var(--text-sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
 
-        /* 左侧筛选栏 */
-        .sidebar {{
-            width: 180px;
-            flex-shrink: 0;
-            position: sticky;
-            top: 64px;
-            align-self: flex-start;
-            padding: 14px;
-            background: var(--card-bg);
-            border-radius: 8px;
-            box-shadow: var(--shadow);
-        }}
-        .sidebar h3 {{
-            font-size: 11px;
-            text-transform: uppercase;
-            color: var(--text-light);
-            letter-spacing: 1px;
-            margin-bottom: 8px;
-        }}
-        .filter-btn {{
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            text-align: left;
-            padding: 6px 10px;
-            margin-bottom: 3px;
-            border: none;
-            background: none;
-            font-size: 13px;
-            cursor: pointer;
-            border-radius: 4px;
-            color: var(--text-sec);
-            transition: all 0.15s;
-        }}
-        .filter-btn:hover {{
-            background: var(--bg);
-        }}
-        .filter-btn.active {{
-            background: var(--accent);
-            color: #fff;
-            font-weight: 600;
-        }}
-        .filter-btn.active .filter-count {{
-            color: rgba(255,255,255,0.8);
-        }}
-        .filter-count {{
-            font-size: 11px;
-            color: var(--text-light);
-            background: var(--bg);
-            padding: 1px 6px;
-            border-radius: 8px;
-        }}
-        .filter-btn.active .filter-count {{
-            background: rgba(255,255,255,0.2);
-        }}
+        /* ── 卡片网格 ── */
+        .card-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start; }}
 
-        /* ── 卡片流 ── */
-        .card-stream {{
-            flex: 1;
-            padding: 0 12px;
-            min-width: 0;
-        }}
+        .card {{ background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; cursor: pointer; transition: box-shadow .18s, transform .18s; display: flex; flex-direction: column; }}
+        .card:hover {{ box-shadow: var(--shadow-hover); transform: translateY(-1px); }}
+        .card.hidden {{ display: none; }}
 
-        .card {{
-            background: var(--card-bg);
-            border-radius: 8px;
-            box-shadow: var(--shadow);
-            margin-bottom: 10px;
-            overflow: hidden;
-            transition: box-shadow 0.2s;
-        }}
-        .card:hover {{
-            box-shadow: var(--shadow-hover);
-        }}
-        .card.hidden {{
-            display: none;
-        }}
+        .card-media {{ aspect-ratio: 16 / 9; background: #dfe3e8; overflow: hidden; }}
+        .card-media img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
+        .card-media.no-img {{ background: linear-gradient(135deg, #e8ebef 0%, #d5dae1 100%); }}
 
-        /* 卡片头部（可点击展开） */
-        .card-header {{
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 16px;
-            cursor: pointer;
-            transition: background 0.15s;
-        }}
-        .card-header:hover {{
-            background: #fafafa;
-        }}
-        .card-num {{
-            font-size: 22px;
-            font-weight: 800;
-            color: var(--border);
-            min-width: 30px;
-            flex-shrink: 0;
-        }}
-        .card-titles {{
-            flex: 1;
-            min-width: 0;
-        }}
-        .card-title {{
-            font-size: 15px;
-            font-weight: 600;
-            line-height: 1.3;
-            color: var(--text);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-        }}
-        .card-title-en {{
-            font-size: 12px;
-            font-style: italic;
-            color: var(--text-light);
-            display: block;
-            margin-top: 2px;
-        }}
-        .card-section {{
-            font-size: 10px;
-            font-weight: 600;
-            color: #fff;
-            padding: 2px 8px;
-            border-radius: 10px;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }}
-        .card-time {{
-            font-size: 11px;
-            color: var(--text-light);
-            white-space: nowrap;
-            flex-shrink: 0;
-        }}
+        .card-body {{ padding: 11px 13px 9px; display: flex; flex-direction: column; gap: 5px; }}
 
-        /* 首页可见区域：导语 + 洞察 */
-        .card-preview {{
-            padding: 0 16px 10px;
-        }}
+        .card-meta {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }}
+        .card-section {{ font-size: 10px; font-weight: 700; color: #fff; padding: 2px 7px; border-radius: 9px; white-space: nowrap; }}
+        .card-time, .card-read {{ font-size: 11px; color: var(--text-light); white-space: nowrap; }}
 
-        /* 导语 */
-        .card-dek {{
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text);
-            line-height: 1.55;
-            padding: 8px 12px;
-            background: var(--dek-bg);
-            border-left: 3px solid var(--accent);
-            border-radius: 0 4px 4px 0;
-            margin-bottom: 8px;
-        }}
-        .card-dek-en {{
-            font-size: 12px;
-            font-style: italic;
-            color: var(--text-sec);
-            line-height: 1.5;
-            padding: 4px 12px 4px 15px;
-            border-left: 3px solid var(--border);
-            margin-bottom: 8px;
-        }}
+        .card-title {{ font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }}
+        .card-title-en {{ font-size: 11.5px; font-style: italic; color: var(--text-light); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }}
+        .card-dek {{ font-size: 12.5px; color: var(--text-sec); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }}
+        .card-dek-en {{ display: none; }}
 
-        /* 洞察 */
-        .card-insight {{
-            padding: 8px 12px;
-            background: var(--insight-bg);
-            border-left: 3px solid var(--insight-border);
-            border-radius: 0 4px 4px 0;
-        }}
-        .insight-label {{
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--insight-border);
-            display: block;
-            margin-bottom: 2px;
-        }}
-        .card-insight p {{
-            font-size: 13px;
-            color: #2a2a2a;
-            line-height: 1.5;
-            margin: 0;
-        }}
+        .card-foot {{ margin-top: auto; padding-top: 4px; }}
+        .card-more {{ font-size: 11px; font-weight: 600; color: var(--accent); letter-spacing: .5px; }}
 
-        /* 展开区域：图片 + bullets + 链接 */
-        .card-detail {{
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease;
-            padding: 0 16px;
-        }}
-        .card.expanded .card-detail {{
-            max-height: 3000px;
-            padding: 0 16px 12px;
-        }}
+        .card-detail {{ display: none; }}
 
-        /* 图片 */
-        .card-hero {{
-            margin: 0 0 10px;
-        }}
-        .card-hero img {{
-            width: 100%;
-            height: auto;
-            display: block;
-            border-radius: 4px;
-        }}
-
-        /* 字段标注 */
-        .field-label {{
-            display: inline-block;
-            font-size: 10px;
-            font-weight: 700;
-            color: var(--text-light);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 3px;
-        }}
-
-        /* 首页缩略图 */
-        .card-thumb {{
-            width: 48px;
-            height: 48px;
-            border-radius: 4px;
-            object-fit: cover;
-            flex-shrink: 0;
-        }}
-
-        /* 图片说明 */
-        .card-hero figcaption {{
-            font-size: 12px;
-            color: var(--text-sec);
-            font-style: italic;
-            line-height: 1.4;
-            padding: 4px 0 0;
-            margin-bottom: 8px;
-        }}
-
-        /* Bullets */
-        .card-bullets {{
-            list-style: none;
-            margin-bottom: 10px;
-            padding: 0;
-        }}
-        .card-bullets li {{
-            position: relative;
-            padding-left: 16px;
-            margin-bottom: 6px;
-            font-size: 13.5px;
-            color: var(--text);
-            line-height: 1.55;
-        }}
-        .card-bullets li::before {{
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 8px;
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: var(--accent);
-        }}
-
-        .card-body-text {{
-            font-size: 14px;
-            color: var(--text-sec);
-            line-height: 1.6;
-            margin-bottom: 8px;
-        }}
-
-        /* CTA */
-        .card-cta {{
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--accent);
-            text-decoration: none;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }}
-        .card-cta:hover {{
-            text-decoration: underline;
-        }}
+        /* ── 弹层 ── */
+        .modal-mask {{ position: fixed; inset: 0; background: rgba(15,18,22,.55); display: none; z-index: 500; padding: 24px 14px; overflow-y: auto; }}
+        .modal-mask.open {{ display: block; }}
+        .modal {{ background: #fff; max-width: 760px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }}
+        .modal-head {{ display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 8px; }}
+        .modal-head h2 {{ font-size: 17px; font-weight: 700; line-height: 1.4; flex: 1; }}
+        .modal-close {{ border: none; background: #f0f0f0; width: 28px; height: 28px; border-radius: 50%; font-size: 15px; cursor: pointer; color: #555; flex-shrink: 0; }}
+        .modal-meta {{ display: flex; gap: 8px; flex-wrap: wrap; padding: 0 16px 10px; }}
+        .modal-body {{ padding: 0 16px 20px; }}
+        .modal-body .card-hero img {{ width: 100%; border-radius: 6px; }}
+        .modal-body .card-hero figcaption {{ font-size: 12px; color: var(--text-sec); font-style: italic; margin: 4px 0 10px; }}
+        .modal-body .card-bullets {{ list-style: none; margin: 0 0 12px; }}
+        .modal-body .card-bullets li {{ position: relative; padding-left: 16px; margin-bottom: 7px; font-size: 14px; line-height: 1.6; }}
+        .modal-body .card-bullets li::before {{ content: ''; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }}
+        .modal-body .card-body-text {{ font-size: 14px; color: var(--text-sec); line-height: 1.65; margin-bottom: 10px; }}
+        .modal-body .card-insight {{ background: var(--insight-bg); border-left: 3px solid var(--insight-border); border-radius: 0 6px 6px 0; padding: 9px 12px; margin-bottom: 12px; }}
+        .modal-body .insight-label {{ font-size: 10px; font-weight: 700; letter-spacing: 1px; color: var(--insight-border); display: block; margin-bottom: 2px; }}
+        .modal-body .card-insight p {{ font-size: 13px; line-height: 1.55; }}
+        .modal-body .card-cta {{ display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent); text-decoration: none; letter-spacing: .5px; }}
+        .modal-body .card-cta:hover {{ text-decoration: underline; }}
 
         /* ── 页脚 ── */
-        .page-footer {{
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 16px 24px 40px;
-            font-size: 11px;
-            color: var(--text-light);
-            text-align: center;
-        }}
+        .page-footer {{ max-width: 1240px; margin: 0 auto; padding: 16px 20px 40px; font-size: 11px; color: var(--text-light); text-align: center; }}
 
-        @media (max-width: 768px) {{
-            .sidebar {{
-                display: none;
-            }}
-            .dashboard-body {{
-                padding: 8px;
-            }}
-            .card-stream {{
-                padding: 0;
-            }}
-            .search-box {{
-                width: 140px;
-            }}
-            .card-title {{
-                font-size: 14px;
-            }}
+        @media (max-width: 900px) {{
+            .sidebar {{ display: none; }}
+            .dashboard-body {{ padding: 10px; }}
+            .card-grid {{ grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }}
+        }}
+        @media (max-width: 560px) {{
+            .card-grid {{ grid-template-columns: 1fr; }}
+            .search-box {{ width: 130px; }}
+            .top5 {{ padding: 12px; }}
         }}
     </style>
 </head>
 <body>
     <header class="dashboard-header">
         <h1>WSJ <span>日报</span></h1>
-        <div class="stat-pill"><strong>{total}</strong> 篇文章</div>
+        <div class="stat-pill"><strong>{total}</strong> 篇</div>
         <div class="pie-chart"></div>
         <input class="search-box" type="text" placeholder="搜索标题..." oninput="filterSearch(this.value)">
     </header>
@@ -624,8 +399,22 @@ def generate_html(articles, date_str, generated_at):
             <h3>板块筛选</h3>
             {filter_btns}
         </aside>
-        <div class="card-stream">
-            {cards_html}
+        <main class="main-col">
+            {top_html}
+            <div class="card-grid">
+                {cards_html}
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+        <div class="modal" role="dialog" aria-modal="true">
+            <div class="modal-head">
+                <h2 id="modalTitle"></h2>
+                <button class="modal-close" onclick="closeModal()" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-meta" id="modalMeta"></div>
+            <div class="modal-body" id="modalBody"></div>
         </div>
     </div>
 
@@ -634,42 +423,66 @@ def generate_html(articles, date_str, generated_at):
     </footer>
 
     <script>
-        function toggleCard(header) {{
-            const card = header.parentElement;
-            card.classList.toggle('expanded');
+        let lastFocus = null;
+
+        function openModal(card) {{
+            const mask = document.getElementById('modalMask');
+            const detail = card.querySelector('.card-detail');
+            document.getElementById('modalTitle').textContent = card.querySelector('.card-title').textContent;
+            document.getElementById('modalMeta').innerHTML = card.querySelector('.card-meta').innerHTML;
+            document.getElementById('modalBody').innerHTML = detail.innerHTML;
+            mask.classList.add('open');
+            document.body.style.overflow = 'hidden';
+            lastFocus = card;
+            mask.querySelector('.modal-close').focus();
         }}
+
+        function closeModal() {{
+            document.getElementById('modalMask').classList.remove('open');
+            document.body.style.overflow = '';
+            if (lastFocus) lastFocus.focus();
+        }}
+
+        document.addEventListener('keydown', e => {{ if (e.key === 'Escape') closeModal(); }});
+
+        document.querySelectorAll('.card').forEach(card => {{
+            card.addEventListener('click', e => {{
+                if (e.target.closest('a')) return;
+                openModal(card);
+            }});
+        }});
+
+        document.querySelectorAll('.top5 a').forEach(link => {{
+            link.addEventListener('click', e => {{
+                e.preventDefault();
+                const card = document.getElementById(link.dataset.card);
+                if (card) {{
+                    card.scrollIntoView({{behavior: 'smooth', block: 'center'}});
+                    openModal(card);
+                }}
+            }});
+        }});
 
         // 板块筛选
         document.querySelectorAll('.filter-btn').forEach(btn => {{
-            btn.onclick = function() {{
+            btn.onclick = function () {{
                 document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
                 this.classList.add('active');
-                const filter = this.dataset.filter;
-                document.querySelectorAll('.card').forEach(c => {{
-                    if (filter === 'all' || c.dataset.section === filter) {{
-                        c.classList.remove('hidden');
-                    }} else {{
-                        c.classList.add('hidden');
-                    }}
-                }});
+                applyFilter();
             }};
         }});
 
-        // 搜索
-        function filterSearch(q) {{
-            q = q.toLowerCase();
-            const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+        function applyFilter() {{
+            const active = document.querySelector('.filter-btn.active').dataset.filter;
+            const q = document.querySelector('.search-box').value.toLowerCase();
             document.querySelectorAll('.card').forEach(c => {{
-                const title = c.dataset.title.toLowerCase();
-                const sectionMatch = (activeFilter === 'all' || c.dataset.section === activeFilter);
-                const titleMatch = (!q || title.indexOf(q) !== -1);
-                if (sectionMatch && titleMatch) {{
-                    c.classList.remove('hidden');
-                }} else {{
-                    c.classList.add('hidden');
-                }}
+                const sectionMatch = (active === 'all' || c.dataset.section === active);
+                const titleMatch = (!q || c.dataset.title.toLowerCase().includes(q));
+                c.classList.toggle('hidden', !(sectionMatch && titleMatch));
             }});
         }}
+
+        function filterSearch(q) {{ applyFilter(); }}
     </script>
 </body>
 </html>'''
