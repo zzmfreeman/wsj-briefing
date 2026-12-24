@@ -1,44 +1,505 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WSJ 日报 · 门户</title>
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #f0f2f5; color: #1a1a1a; line-height: 1.55; -webkit-font-smoothing: antialiased; }
-  .wrap { max-width: 900px; margin: 0 auto; padding: 28px 16px 48px; }
-  .brand { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; }
-  .brand h1 { font-size: 24px; font-weight: 800; color: #c41e3a; letter-spacing: -0.3px; }
-  .brand h1 span { color: #1a1a1a; }
-  .brand p { font-size: 12px; color: #999; }
-  .hero { display: block; text-decoration: none; background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.07); border-left: 5px solid #c41e3a; margin-bottom: 22px; }
-  .hero:hover { box-shadow: 0 8px 24px rgba(0,0,0,.12); }
-  .hero-kicker { font-size: 12px; color: #999; letter-spacing: .5px; }
-  .hero h2 { font-size: 22px; margin: 6px 0 6px; color: #1a1a1a; }
-  .hero p { font-size: 13.5px; color: #666; margin-bottom: 12px; }
-  .hero-cta { display: inline-block; font-size: 13px; font-weight: 700; color: #c41e3a; }
-  .section-title { font-size: 13px; color: #999; text-transform: uppercase; letter-spacing: 1px; margin: 6px 0 10px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-  .ed { display: flex; flex-direction: column; gap: 3px; background: #fff; border-radius: 9px; padding: 12px 13px; text-decoration: none; color: #1a1a1a; box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid transparent; }
-  .ed:hover { border-color: #c41e3a; }
-  .ed strong { font-size: 14px; font-weight: 700; }
-  .ed span { font-size: 11.5px; color: #999; }
-  footer { margin-top: 28px; font-size: 11px; color: #aaa; text-align: center; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WSJ 日报 · 门户</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #f0f2f5;
+            --card-bg: #fff;
+            --text: #1a1a1a;
+            --text-sec: #666;
+            --text-light: #999;
+            --accent: #c41e3a;
+            --border: #e3e5e8;
+            --shadow: 0 1px 3px rgba(0,0,0,0.07);
+            --shadow-hover: 0 8px 24px rgba(0,0,0,0.14);
+            --insight-bg: #f0f4ff;
+            --insight-border: #4a7ab5;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── 顶部 ── */
+        .dashboard-header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .dashboard-header h1 { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.3px; }
+        .dashboard-header h1 span { color: var(--text); }
+        .stat-pill { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-sec); }
+        .stat-pill strong { color: var(--text); font-size: 16px; }
+        .pie-chart { width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(#c41e3a 0deg 60.0deg #0066cc 60.0deg 150.0deg #333 150.0deg 180.0deg #8b572a 180.0deg 360.0deg); position: relative; flex-shrink: 0; }
+        .pie-chart::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 14px; height: 14px; border-radius: 50%; background: var(--card-bg); }
+        .search-box { margin-left: auto; padding: 6px 14px; border: 1px solid var(--border); border-radius: 20px; font-size: 13px; width: 200px; outline: none; }
+        .search-box:focus { border-color: var(--accent); }
+
+        /* ── 布局 ── */
+        .dashboard-body { display: flex; max-width: 1240px; margin: 0 auto; padding: 14px; gap: 6px; }
+        .sidebar { width: 168px; flex-shrink: 0; position: sticky; top: 62px; align-self: flex-start; padding: 12px; background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); }
+        .sidebar h3 { font-size: 11px; text-transform: uppercase; color: var(--text-light); letter-spacing: 1px; margin-bottom: 8px; }
+        .filter-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; padding: 6px 9px; margin-bottom: 3px; border: none; background: none; font-size: 12.5px; cursor: pointer; border-radius: 6px; color: var(--text-sec); }
+        .filter-btn:hover { background: var(--bg); }
+        .filter-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+        .filter-count { font-size: 11px; color: var(--text-light); background: var(--bg); padding: 1px 6px; border-radius: 8px; }
+        .filter-btn.active .filter-count { background: rgba(255,255,255,0.2); color: rgba(255,255,255,0.85); }
+
+        .main-col { flex: 1; min-width: 0; }
+
+        /* ── 今日精读 ── */
+        .top5 { background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 14px; }
+        .top5 h2 { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 8px; display: flex; align-items: baseline; gap: 8px; }
+        .top5 h2 span { font-size: 11px; color: var(--text-light); font-weight: 400; }
+        .top5 ol { list-style: none; }
+        .top5 li { border-top: 1px solid #f0f0f0; }
+        .top5 li:first-child { border-top: none; }
+        .top5 a { display: flex; gap: 10px; padding: 7px 2px; text-decoration: none; color: var(--text); }
+        .top5 a:hover { color: var(--accent); }
+        .top-num { font-size: 13px; font-weight: 800; color: var(--border); min-width: 18px; }
+        .top-text { display: flex; flex-direction: column; min-width: 0; }
+        .top-text strong { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+        .top-text em { font-style: normal; font-size: 12px; color: var(--text-sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* ── 卡片网格 ── */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start; }
+
+        .card { background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; cursor: pointer; transition: box-shadow .18s, transform .18s; display: flex; flex-direction: column; }
+        .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
+        .card.hidden { display: none; }
+
+        .card-media { aspect-ratio: 16 / 9; background: #dfe3e8; overflow: hidden; }
+        .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .card-media.no-img { background: linear-gradient(135deg, #e8ebef 0%, #d5dae1 100%); }
+
+        .card-body { padding: 11px 13px 9px; display: flex; flex-direction: column; gap: 5px; }
+
+        .card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .card-section { font-size: 10px; font-weight: 700; color: #fff; padding: 2px 7px; border-radius: 9px; white-space: nowrap; }
+        .card-time, .card-read { font-size: 11px; color: var(--text-light); white-space: nowrap; }
+
+        .card-title { font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-title-en { font-size: 11.5px; font-style: italic; color: var(--text-light); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-dek { font-size: 12.5px; color: var(--text-sec); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-dek-en { display: none; }
+
+        .card-foot { margin-top: auto; padding-top: 4px; }
+        .card-more { font-size: 11px; font-weight: 600; color: var(--accent); letter-spacing: .5px; }
+
+        .card-detail { display: none; }
+
+        /* ── 弹层 ── */
+        .modal-mask { position: fixed; inset: 0; background: rgba(15,18,22,.55); display: none; z-index: 500; padding: 24px 14px; overflow-y: auto; }
+        .modal-mask.open { display: block; }
+        .modal { background: #fff; max-width: 760px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+        .modal-head { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 8px; }
+        .modal-head h2 { font-size: 17px; font-weight: 700; line-height: 1.4; flex: 1; }
+        .modal-close { border: none; background: #f0f0f0; width: 28px; height: 28px; border-radius: 50%; font-size: 15px; cursor: pointer; color: #555; flex-shrink: 0; }
+        .modal-meta { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 16px 10px; }
+        .modal-body { padding: 0 16px 20px; }
+        .modal-body .card-hero img { width: 100%; border-radius: 6px; }
+        .modal-body .card-hero figcaption { font-size: 12px; color: var(--text-sec); font-style: italic; margin: 4px 0 10px; }
+        .modal-body .card-bullets { list-style: none; margin: 0 0 12px; }
+        .modal-body .card-bullets li { position: relative; padding-left: 16px; margin-bottom: 7px; font-size: 14px; line-height: 1.6; }
+        .modal-body .card-bullets li::before { content: ''; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+        .modal-body .card-body-text { font-size: 14px; color: var(--text-sec); line-height: 1.65; margin-bottom: 10px; }
+        .modal-body .card-insight { background: var(--insight-bg); border-left: 3px solid var(--insight-border); border-radius: 0 6px 6px 0; padding: 9px 12px; margin-bottom: 12px; }
+        .modal-body .insight-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: var(--insight-border); display: block; margin-bottom: 2px; }
+        .modal-body .card-insight p { font-size: 13px; line-height: 1.55; }
+        .modal-body .card-cta { display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent); text-decoration: none; letter-spacing: .5px; }
+        .modal-body .card-cta:hover { text-decoration: underline; }
+
+        /* ── 页脚 ── */
+        .page-footer { max-width: 1240px; margin: 0 auto; padding: 16px 20px 40px; font-size: 11px; color: var(--text-light); text-align: center; }
+
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .dashboard-body { padding: 10px; }
+            .card-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+        }
+        @media (max-width: 560px) {
+            .card-grid { grid-template-columns: 1fr; }
+            .search-box { width: 130px; }
+            .top5 { padding: 12px; }
+        }
+    .archive-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 20px;background:#fff;border-bottom:1px solid #e3e5e8;font-size:12px;}.archive-label{color:#999;margin-right:4px;}.archive-bar a{color:#c41e3a;text-decoration:none;padding:1px 6px;border-radius:10px;}.archive-bar a:hover{background:#f5e9eb;}</style>
 </head>
 <body>
-<div class="wrap">
-  <div class="brand"><h1>WSJ <span>日报</span></h1><p>个人阅读门户</p></div>
-  
-    <a class="hero" href="wsj-2026-12-23.html">
-      <span class="hero-kicker">最新一期 · 2026-12-23 周三</span>
-      <h2>WSJ 日报 · 75 篇</h2>
-      <p>卡片式阅读：封面、导语、要点与原文，点击即可展开。</p>
-      <span class="hero-cta">打开今日简报 →</span>
-    </a>
-  <h3 class="section-title">往期简报</h3><div class="grid"><a class="ed" href="wsj-2026-12-22.html"><strong>2026-12-22</strong><span>周二 · 0 篇</span></a><a class="ed" href="wsj-2026-12-21.html"><strong>2026-12-21</strong><span>周一 · 0 篇</span></a><a class="ed" href="wsj-2026-12-20.html"><strong>2026-12-20</strong><span>周日 · 0 篇</span></a><a class="ed" href="wsj-2026-12-19.html"><strong>2026-12-19</strong><span>周六 · 0 篇</span></a><a class="ed" href="wsj-2026-12-18.html"><strong>2026-12-18</strong><span>周五 · 0 篇</span></a><a class="ed" href="wsj-2026-12-17.html"><strong>2026-12-17</strong><span>周四 · 0 篇</span></a><a class="ed" href="wsj-2026-12-16.html"><strong>2026-12-16</strong><span>周三 · 0 篇</span></a><a class="ed" href="wsj-2026-12-15.html"><strong>2026-12-15</strong><span>周二 · 0 篇</span></a><a class="ed" href="wsj-2026-12-14.html"><strong>2026-12-14</strong><span>周一 · 0 篇</span></a><a class="ed" href="wsj-2026-12-13.html"><strong>2026-12-13</strong><span>周日 · 0 篇</span></a><a class="ed" href="wsj-2026-12-12.html"><strong>2026-12-12</strong><span>周六 · 0 篇</span></a><a class="ed" href="wsj-2026-12-11.html"><strong>2026-12-11</strong><span>周五 · 0 篇</span></a><a class="ed" href="wsj-2026-12-10.html"><strong>2026-12-10</strong><span>周四 · 0 篇</span></a><a class="ed" href="wsj-2026-12-09.html"><strong>2026-12-09</strong><span>周三 · 0 篇</span></a><a class="ed" href="wsj-2026-12-08.html"><strong>2026-12-08</strong><span>周二 · 0 篇</span></a><a class="ed" href="wsj-2026-12-07.html"><strong>2026-12-07</strong><span>周一 · 0 篇</span></a><a class="ed" href="wsj-2026-12-06.html"><strong>2026-12-06</strong><span>周日 · 0 篇</span></a><a class="ed" href="wsj-2026-12-05.html"><strong>2026-12-05</strong><span>周六 · 0 篇</span></a><a class="ed" href="wsj-2026-12-04.html"><strong>2026-12-04</strong><span>周五 · 0 篇</span></a><a class="ed" href="wsj-2026-12-03.html"><strong>2026-12-03</strong><span>周四 · 0 篇</span></a><a class="ed" href="wsj-2026-12-02.html"><strong>2026-12-02</strong><span>周三 · 0 篇</span></a><a class="ed" href="wsj-2026-12-01.html"><strong>2026-12-01</strong><span>周二 · 0 篇</span></a><a class="ed" href="wsj-2026-11-27.html"><strong>2026-11-27</strong><span>周五 · 0 篇</span></a><a class="ed" href="wsj-2026-11-26.html"><strong>2026-11-26</strong><span>周四 · 0 篇</span></a><a class="ed" href="wsj-2026-11-25.html"><strong>2026-11-25</strong><span>周三 · 0 篇</span></a><a class="ed" href="wsj-2026-11-24.html"><strong>2026-11-24</strong><span>周二 · 0 篇</span></a><a class="ed" href="wsj-2026-11-23.html"><strong>2026-11-23</strong><span>周一 · 0 篇</span></a><a class="ed" href="wsj-2026-11-22.html"><strong>2026-11-22</strong><span>周日 · 0 篇</span></a><a class="ed" href="wsj-2026-11-21.html"><strong>2026-11-21</strong><span>周六 · 0 篇</span></a><a class="ed" href="wsj-2026-11-20.html"><strong>2026-11-20</strong><span>周五 · 0 篇</span></a><a class="ed" href="wsj-2026-11-19.html"><strong>2026-11-19</strong><span>周四 · 0 篇</span></a><a class="ed" href="wsj-2026-11-18.html"><strong>2026-11-18</strong><span>周三 · 0 篇</span></a><a class="ed" href="wsj-2026-11-17.html"><strong>2026-11-17</strong><span>周二 · 0 篇</span></a><a class="ed" href="wsj-2026-11-16.html"><strong>2026-11-16</strong><span>周一 · 0 篇</span></a><a class="ed" href="wsj-2026-11-15.html"><strong>2026-11-15</strong><span>周日 · 0 篇</span></a><a class="ed" href="wsj-2026-11-14.html"><strong>2026-11-14</strong><span>周六 · 0 篇</span></a><a class="ed" href="wsj-2026-11-13.html"><strong>2026-11-13</strong><span>周五 · 0 篇</span></a><a class="ed" href="wsj-2026-11-12.html"><strong>2026-11-12</strong><span>周四 · 0 篇</span></a><a class="ed" href="wsj-2026-11-11.html"><strong>2026-11-11</strong><span>周三 · 0 篇</span></a></div>
-  <footer>共 40 期 · 每日 04:00 自动更新</footer>
-</div>
+    <header class="dashboard-header">
+        <h1>WSJ <span>日报</span></h1>
+        <div class="stat-pill"><strong>12</strong> 篇</div>
+        <div class="pie-chart"></div>
+        <input class="search-box" type="text" placeholder="搜索标题..." oninput="filterSearch(this.value)">
+    </header><div class="archive-bar"><span class="archive-label">往期</span><a href="wsj-2026-12-24.html">12-24</a><a href="wsj-2026-12-23.html">12-23</a><a href="wsj-2026-12-22.html">12-22</a><a href="wsj-2026-12-21.html">12-21</a><a href="wsj-2026-12-20.html">12-20</a><a href="wsj-2026-12-19.html">12-19</a><a href="wsj-2026-12-18.html">12-18</a><a href="wsj-2026-12-17.html">12-17</a><a href="wsj-2026-12-16.html">12-16</a><a href="wsj-2026-12-15.html">12-15</a><a href="wsj-2026-12-14.html">12-14</a><a href="wsj-2026-12-13.html">12-13</a><a href="wsj-2026-12-12.html">12-12</a><a href="wsj-2026-12-11.html">12-11</a><a href="wsj-2026-12-10.html">12-10</a><a href="wsj-2026-12-09.html">12-09</a><a href="wsj-2026-12-08.html">12-08</a><a href="wsj-2026-12-07.html">12-07</a><a href="wsj-2026-12-06.html">12-06</a><a href="wsj-2026-12-05.html">12-05</a></div>
+
+    <div class="dashboard-body">
+        <aside class="sidebar">
+            <h3>板块筛选</h3>
+            <button class="filter-btn active" data-filter="all">全部</button><button class="filter-btn" data-filter="🇨🇳 中文版">🇨🇳 中文版 <span class="filter-count">2</span></button><button class="filter-btn" data-filter="💻 Tech">💻 Tech <span class="filter-count">3</span></button><button class="filter-btn" data-filter="🌍 World">🌍 World <span class="filter-count">1</span></button><button class="filter-btn" data-filter="🏢 Business">🏢 Business <span class="filter-count">6</span></button>
+        </aside>
+        <main class="main-col">
+            <section class="top5"><h2>今日精读 <span>按新鲜度与板块权重排序</span></h2><ol><li><a href="#card-1" data-card="card-1"><span class="top-num">1</span><span class="top-text"><strong>AI（人工智能）正在扼杀就业，但方式与预期不同</strong><em>此外，老板们对网络攻击感到恐慌，一位首席执行官的过早离世凸显了继任规划的重要性。</em></span></a></li><li><a href="#card-2" data-card="card-2"><span class="top-num">2</span><span class="top-text"><strong>廉价科技时代或已结束，AI只是部分原因</strong><em>这并不完全是数据中心的繁荣所致。硅的物理极限以及对标准部件的偏离，正在推高笔记本电脑、手机和游戏机的价格。</em></span></a></li><li><a href="#card-3" data-card="card-3"><span class="top-num">3</span><span class="top-text"><strong>2027年企业技术五大趋势摘要</strong><em>此外，商务部未能将Megaspeed列入黑名单；英伟达被下调评级。</em></span></a></li><li><a href="#card-4" data-card="card-4"><span class="top-num">4</span><span class="top-text"><strong>美国盟友与对手一致反对芯片出口管制法案</strong><em>中国、日本和荷兰表示，这项法案将伤及芯片行业，并侵犯各国主权。</em></span></a></li><li><a href="#card-5" data-card="card-5"><span class="top-num">5</span><span class="top-text"><strong>我们正对人工智能（AI）发展变得戏剧化</strong><em>经济、军事和地缘政治方面的激励实在太巨大了。</em></span></a></li></ol></section>
+            <div class="card-grid">
+                
+    <article class="card" id="card-1" data-section="💻 Tech" data-title="AI（人工智能）正在扼杀就业，但方式与预期不同" data-level="high">
+      <div class="card-media"><img src="https://images.wsj.net/im-91512384?width=480&amp;height=469" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#0066cc">💻 Tech</span>
+          <time class="card-time">12-23 23:55</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">AI（人工智能）正在扼杀就业，但方式与预期不同</h3>
+        <p class="card-title-en">AI Is Killing Jobs, Just Not in the Way We Expected</p>
+        <p class="card-dek">此外，老板们对网络攻击感到恐慌，一位首席执行官的过早离世凸显了继任规划的重要性。</p>
+        <p class="card-dek-en">Plus, bosses are freaking out about cyberattacks, and a CEO’s untimely death underscores the importance of succession planning</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://images.wsj.net/im-91512384?width=700&amp;height=469" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Some jobs are going unfilled because of AI. Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，据最新联邦统计，美国人长期失业人数大约翻倍。</li><li>关键细节：标题称AI（人工智能）正在扼杀就业，但方式与预期不同。</li><li>影响：条件推断——如果标题所述趋势成立，就业创造可能放缓，但具体影响需结合数据核查。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查联邦统计口径、AI代理实验细节及公司披露原文。</p></div>
+        <a href="https://www.wsj.com/tech/ai/ai-is-killing-jobs-just-not-in-the-way-we-expected-bb7d685a" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-2" data-section="💻 Tech" data-title="廉价科技时代或已结束，AI只是部分原因" data-level="high">
+      <div class="card-media"><img src="https://images.wsj.net/im-99711270/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#0066cc">💻 Tech</span>
+          <time class="card-time">12-23 23:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">廉价科技时代或已结束，AI只是部分原因</h3>
+        <p class="card-title-en">The Era of Cheap Tech Is Over. AI Is Only Part of the Story.</p>
+        <p class="card-dek">这并不完全是数据中心的繁荣所致。硅的物理极限以及对标准部件的偏离，正在推高笔记本电脑、手机和游戏机的价格。</p>
+        <p class="card-dek-en">It isn’t entirely the data-center boom. Physical limits on silicon and a shift away from standard parts are helping drive up prices on laptops, phones and consoles.</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://images.wsj.net/im-99711270/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></figure>
+        <ul class="card-bullets"><li>核心事实：笔记本电脑、智能手机和游戏机制造商正收取高得多的价格，且往往未增加新功能。</li><li>关键细节：廉价科技时代可能已经结束，AI只是其中一部分原因。</li><li>影响：条件推断——如果这一趋势持续，消费者可能面临更高设备成本，且新增功能未必同步增加。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：需核查具体厂商定价、功能变化及统计口径。</p></div>
+        <a href="https://www.wsj.com/tech/the-era-of-cheap-tech-is-over-ai-is-only-part-of-the-story-ed959ad3" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-3" data-section="💻 Tech" data-title="2027年企业技术五大趋势摘要" data-level="high">
+      <div class="card-media"><img src="https://images.wsj.net/im-38311902?width=480&amp;height=466" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#0066cc">💻 Tech</span>
+          <time class="card-time">12-23 22:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">2027年企业技术五大趋势摘要</h3>
+        <p class="card-title-en">Five Trends That Will Change Enterprise Tech in 2027</p>
+        <p class="card-dek">此外，商务部未能将Megaspeed列入黑名单；英伟达被下调评级。</p>
+        <p class="card-dek-en">Plus, Commerce’s failure to blacklist Megaspeed; Nvidia gets downgraded.</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://images.wsj.net/im-38311902?width=700&amp;height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Nelson Almeida/Agence France-Presse/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称Meta Platforms于9月发布个人AI代理Muse，发布后登Apple美国App Store榜首并推高其股价。</li><li>关键细节：标题提出将改变企业技术的五大趋势，时间指向2027年。</li><li>影响：条件推断——若相关趋势延续，企业技术可能更重视AI治理、网络安全与流程重构；实际影响仍不确定。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查Muse发布、App Store排名与股价反应，并核实各趋势预测的来源和数据。</p></div>
+        <a href="https://www.wsj.com/cio-journal/five-trends-that-will-change-enterprise-tech-in-2027-85a5e1c2" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-4" data-section="🇨🇳 中文版" data-title="美国盟友与对手一致反对芯片出口管制法案" data-level="high">
+      <div class="card-media"><img src="https://images.wsj.net/im-32684832?width=480&amp;height=466" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+          <time class="card-time">12-23 07:23</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">美国盟友与对手一致反对芯片出口管制法案</h3>
+        
+        <p class="card-dek">中国、日本和荷兰表示，这项法案将伤及芯片行业，并侵犯各国主权。</p>
+        
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://images.wsj.net/im-32684832?width=700&amp;height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>欧洲理事会主席安东尼奥·科斯塔表示，该法案侵犯了各国自主制定出口管制措施的权利。 图片来源：John Thys/AFP/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称美国限制对华出口先进微芯片及制造设备，引发盟友和竞争对手共同反对。</li><li>关键细节：标题称美国盟友与对手一致反对芯片出口管制法案。</li><li>影响：条件推断——如果该立法推进，可能加剧美国与盟友及中国在芯片出口管制上的摩擦，并影响相关商业利益与技术合作。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查法案名称、具体条款、各国官方表态及报道来源。</p></div>
+        <a href="https://cn.wsj.com/articles/%E7%BE%8E%E5%9B%BD%E7%9B%9F%E5%8F%8B%E4%B8%8E%E5%AF%B9%E6%89%8B%E4%B8%80%E8%87%B4%E5%8F%8D%E5%AF%B9%E8%8A%AF%E7%89%87%E5%87%BA%E5%8F%A3%E6%B3%95%E8%A7%84-8f01a376" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-5" data-section="🏢 Business" data-title="我们正对人工智能（AI）发展变得戏剧化" data-level="high">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-24981790/?size=1.5&amp;width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-24 01:39</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">我们正对人工智能（AI）发展变得戏剧化</h3>
+        <p class="card-title-en">We’re Getting Dramatic Over AI Development</p>
+        <p class="card-dek">经济、军事和地缘政治方面的激励实在太巨大了。</p>
+        <p class="card-dek-en">The economic, military and geopolitical incentives are simply too enormous.</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-24981790/?size=1.5&amp;width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Go Nakamura/Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称人工智能（AI）已是全球军备竞赛；若美国放缓，中国等会加速。</li><li>关键细节：标题称“我们”正对人工智能（AI）发展变得戏剧化。</li><li>影响：条件推断——如果这种将AI视为全球军备竞赛的叙事影响政策讨论，可能强化竞争性政策取向；不能据此推断已发生政策变化。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查原文全文、作者身份及文中涉及国家的AI政策事实。</p></div>
+        <a href="https://www.wsj.com/opinion/were-getting-dramatic-over-ai-development-16542666" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-6" data-section="🇨🇳 中文版" data-title="中国威胁对美国芯片出口管制采取反制措施" data-level="high">
+      <div class="card-media"><img src="https://images.wsj.net/im-74013262/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+          <time class="card-time">12-22 14:37</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">中国威胁对美国芯片出口管制采取反制措施</h3>
+        
+        <p class="card-dek">中国商务部周二表示，如美方一意孤行，中方必将坚决采取措施予以反制。</p>
+        
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://images.wsj.net/im-74013262/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></figure>
+        <ul class="card-bullets"><li>核心事实：中国商务部发布正式声明称，美方此举泛化“国家安全”，严重破坏国际经贸秩序</li><li>关键细节：中国威胁对美国芯片出口管制采取反制措施</li><li>影响：条件推断——如果美方推进相关出口管制法案，中方可能采取反制措施，影响双边经贸与芯片供应链；具体措施和时间未明。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：核查美国国会法案文本、美国政府出口管制政策及中国商务部声明原文与后续措施。</p></div>
+        <a href="https://cn.wsj.com/articles/%E4%B8%AD%E5%9B%BD%E5%A8%81%E8%83%81%E5%AF%B9%E7%BE%8E%E5%9B%BD%E8%8A%AF%E7%89%87%E5%87%BA%E5%8F%A3%E7%AE%A1%E5%88%B6%E9%87%87%E5%8F%96%E5%8F%8D%E5%88%B6%E6%8E%AA%E6%96%BD-5f707f72" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-7" data-section="🌍 World" data-title="SpaceX承认限制乌克兰无人机力量" data-level="high">
+      <div class="card-media"><img src="https://images.wsj.net/im-21776515?width=480&amp;height=466" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#333">🌍 World</span>
+          <time class="card-time">12-24 03:12</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">SpaceX承认限制乌克兰无人机力量</h3>
+        <p class="card-title-en">SpaceX Acknowledges Throttling Ukraine Drone Forces</p>
+        <p class="card-dek">埃隆·马斯克的公司表示，其为乌克兰部队提供的五角大楼合同服务从未旨在涵盖无人机。</p>
+        <p class="card-dek-en">Elon Musk’s company says its Pentagon-contracted service for Ukrainian forces was never intended to cover drones.</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://images.wsj.net/im-21776515?width=700&amp;height=466" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>A Ukrainian drone operator installing a Starlink communications system on a 'Vampiro' attack drone in June. Maria Senovilla/EPA/Shutterstock</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：SpaceX称秋季分阶段故意限制乌克兰境内基于星链的通信速度，使部分乌方打击无人机和拦截器无力应对俄方攻击。</li><li>关键细节：SpaceX承认对乌克兰无人机力量限速。</li><li>影响：条件推断——如果上述承认与媒体报道属实，可能影响乌克兰无人机作战效能，并引发对星链军事用途的进一步审查。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查SpaceX声明原文、限制的具体时间与范围、受影响无人机类型及乌方回应。</p></div>
+        <a href="https://www.wsj.com/world/spacex-acknowledges-throttling-ukraine-drone-forces-1816b5be" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-8" data-section="🏢 Business" data-title="NDAA（国防授权法案）进程瓦解" data-level="high">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-53422434/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-24 02:26</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">NDAA（国防授权法案）进程瓦解</h3>
+        <p class="card-title-en">How the NDAA Unraveled</p>
+        <p class="card-dek">《国防授权法案》进程如何瓦解</p>
+        <p class="card-dek-en">How the NDAA Unraveled</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-53422434/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>The school choice movement has been booming, but the Democratic midterm victory puts many programs at risk. Kim Strassel talks to EdChoice President and CEO Robert Enlow about where and how the attack</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称参议院民主党人扼杀了NDAA，白宫此前未能为该传统跨党派立法争取支持，参议院共和党人也因过于信任民主党提议而有一定责任。</li><li>关键细节：标题称NDAA（国防授权法案）走向瓦解。</li><li>影响：条件推断——如果该叙述成立，可能使后续国防授权立法进程更不确定，并影响国会与白宫围绕军事政策的互动。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查NDAA表决过程、参议院民主党与共和党的责任、白宫立场，并寻找独立信源。</p></div>
+        <a href="https://www.wsj.com/opinion/how-the-ndaa-unraveled-6c0ef7b0" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-9" data-section="🏢 Business" data-title="解析一件毛衣背后的经济学" data-level="high">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-64407756/?size=1.5&amp;width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-24 01:40</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">解析一件毛衣背后的经济学</h3>
+        <p class="card-title-en">Unraveling the Economics Behind a Sweater</p>
+        <p class="card-dek">探究谁拥有这些机器。</p>
+        <p class="card-dek-en">Ask who owns the machines.</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-64407756/?size=1.5&amp;width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Getty</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，发明员工持股计划（employee stock ownership plan）的 Louis Kelso 在1958年看到技术使资本更具生产力，而非劳动；机器自己做工，收益归所有者。</li><li>关键细节：标题为《Unraveling the Economics Behind a Sweater》，即解析一件毛衣背后的经济学。</li><li>影响：条件推断——如果该评论观点成立，可能引发对技术收益归属与员工持股安排的讨论；影响范围取决于后续证据。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查原文全文、Marian Tupy 与 Louis Kelso 相关表述及1958年说法的出处。</p></div>
+        <a href="https://www.wsj.com/opinion/unraveling-the-economics-behind-a-sweater-05ce63db" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-10" data-section="🏢 Business" data-title="共和党在可负担性议题上能做什么？" data-level="high">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-89549949/?size=1.5&amp;width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-24 01:31</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">共和党在可负担性议题上能做什么？</h3>
+        <p class="card-title-en">What Can Republicans Do on Affordability?</p>
+        <p class="card-dek">一个信奉劳动尊严的政党，应当说明普通薪水如何能支撑起一个家庭和一套住房。</p>
+        <p class="card-dek-en">A party that believes in the dignity of work should explain how an ordinary paycheck can support a home and a family.</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-89549949/?size=1.5&amp;width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Eduardo Barraza/ZUMA Press</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：Manhattan Institute调查1,518名登记选民：仅19%认为美国梦仍鲜活，43%认为仍可能但辛勤工作无法达到应有程度，36%称其为神话。</li><li>关键细节：41%支持全民单一政府医保计划；无可靠可负担性方案的共和党会为Vance希望阻止的社会主义留下空间。</li><li>影响：条件推断——如果共和党无法提出可信的可负担性方案，可能让部分选民更倾向单一政府医保计划，并为Vance所警惕的社会主义主张留下空间。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步需核查Manhattan Institute调查的问卷、抽样与加权方法，并核实Vance及共和党可负担性方案的具体内容。</p></div>
+        <a href="https://www.wsj.com/opinion/what-can-republicans-do-on-affordability-a127fc62" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-11" data-section="🏢 Business" data-title="Turkey’s Neo-Ottoman Risk" data-level="high">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-02113559/?size=1.5&amp;width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-24 01:27</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">Turkey’s Neo-Ottoman Risk</h3>
+        
+        <p class="card-dek">土耳其面临成为叙利亚不稳定因素的风险。</p>
+        <p class="card-dek-en">The country risks becoming a destabilizing force in Syria.</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-02113559/?size=1.5&amp;width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Turkish President Recep Tayyip Erdogan in New York, Sept. 20. Turkish Presidency/APA Images/ZUMA Press</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：新闻标题为“Turkey’s Neo-Ottoman Risk”。</li><li>关键细节：正文级事实未通过来源校验，仅保留标题。</li><li>影响：证据不足，暂不推断。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：需重新校验正文后再判断。</p></div>
+        <a href="https://www.wsj.com/opinion/turkeys-neo-ottoman-risk-a0dfabee" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card" id="card-12" data-section="🏢 Business" data-title="Johnny Cash 的圣诞节" data-level="high">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-92651172/?size=1.5&amp;width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-24 01:23</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">Johnny Cash 的圣诞节</h3>
+        <p class="card-title-en">It’s a Johnny Cash Christmas</p>
+        <p class="card-dek">《我听见圣诞钟声》深刻捕捉了人们在接受圣诞信息时所经历的内心冲突。</p>
+        <p class="card-dek-en">‘I Heard the Bells on Christmas Day’ poignantly captures the inner conflict one experiences when embracing the Christmas message.</p>
+        <div class="card-foot"><span class="card-more">详情 →</span></div>
+      </div>
+      <div class="card-detail" hidden>
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-92651172/?size=1.5&amp;width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Johnny Cash, 1979. Getty</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，Mike Kerrigan 的评论文章把 Kinks 歌曲《Father Christmas》视为最佳圣诞颂歌，但摘要作者认为 Johnny Cash 演唱的《I Heard the Bells on Christmas Day》更动人。</li><li>关键细节：标题将圣诞节与 Johnny Cash 联系起来。</li><li>影响：条件推断——若读者据此文比较圣诞歌曲，可能关注 Johnny Cash 版本及 Longfellow 诗作；这仅是评论观点。</li></ul>
+        <div class="card-insight"><span class="insight-label">洞察</span><p>后续观察：下一步可核查原文全文、评论作者身份及歌曲版本信息。</p></div>
+        <a href="https://www.wsj.com/opinion/its-a-johnny-cash-christmas-6a8bbf2c" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+        <div class="modal" role="dialog" aria-modal="true">
+            <div class="modal-head">
+                <h2 id="modalTitle"></h2>
+                <button class="modal-close" onclick="closeModal()" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-meta" id="modalMeta"></div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <footer class="page-footer">
+        Generated at 2026-12-24 04:01 HKT &middot; Source: Wall Street Journal
+    </footer>
+
+    <script>
+        let lastFocus = null;
+
+        function openModal(card) {
+            const mask = document.getElementById('modalMask');
+            const detail = card.querySelector('.card-detail');
+            document.getElementById('modalTitle').textContent = card.querySelector('.card-title').textContent;
+            document.getElementById('modalMeta').innerHTML = card.querySelector('.card-meta').innerHTML;
+            document.getElementById('modalBody').innerHTML = detail.innerHTML;
+            mask.classList.add('open');
+            document.body.style.overflow = 'hidden';
+            lastFocus = card;
+            mask.querySelector('.modal-close').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('modalMask').classList.remove('open');
+            document.body.style.overflow = '';
+            if (lastFocus) lastFocus.focus();
+        }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('click', e => {
+                if (e.target.closest('a')) return;
+                openModal(card);
+            });
+        });
+
+        document.querySelectorAll('.top5 a').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                const card = document.getElementById(link.dataset.card);
+                if (card) {
+                    card.scrollIntoView({behavior: 'smooth', block: 'center'});
+                    openModal(card);
+                }
+            });
+        });
+
+        // 板块筛选
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.onclick = function () {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                applyFilter();
+            };
+        });
+
+        function applyFilter() {
+            const active = document.querySelector('.filter-btn.active').dataset.filter;
+            const q = document.querySelector('.search-box').value.toLowerCase();
+            document.querySelectorAll('.card').forEach(c => {
+                const sectionMatch = (active === 'all' || c.dataset.section === active);
+                const titleMatch = (!q || c.dataset.title.toLowerCase().includes(q));
+                c.classList.toggle('hidden', !(sectionMatch && titleMatch));
+            });
+        }
+
+        function filterSearch(q) { applyFilter(); }
+    </script>
 </body>
 </html>
