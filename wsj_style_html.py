@@ -158,8 +158,10 @@ def _card(a, num, level):
 
     link_html = f'<a href="{ea(url)}" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>' if url else ''
 
+    size = 'hero' if num == 1 else 'big' if num <= 3 else 'std'
+    insight_line = f'<p class="card-insight-line">{e(insight)}</p>' if insight else ''
     return f'''
-    <article class="card" id="card-{num}" data-section="{ea(section)}" data-title="{ea(raw_title)}" data-level="{level}">
+    <article class="card size-{size}" id="card-{num}" data-section="{ea(section)}" data-title="{ea(raw_title)}" data-level="{level}" onclick="toggleCard(event,this)">
       {media}
       <div class="card-body">
         <div class="card-meta">
@@ -171,12 +173,12 @@ def _card(a, num, level):
         {title_en_html}
         <p class="card-dek">{e(lead)}</p>
         {lead_en_html}
-        <div class="card-foot"><span class="card-more">详情 →</span></div>
+        {insight_line}
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
       </div>
-      <div class="card-detail" hidden>
+      <div class="card-detail">
         {hero}
         {bullets_html}
-        {insight_html}
         {link_html}
       </div>
     </article>'''
@@ -324,14 +326,18 @@ def generate_html(articles, date_str, generated_at):
         .top-text em {{ font-style: normal; font-size: 12px; color: var(--text-sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
 
         /* ── 卡片网格 ── */
-        .card-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start; }}
+        .card-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-flow: dense; gap: 14px; align-items: start; }}
 
         .card {{ background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; cursor: pointer; transition: box-shadow .18s, transform .18s; display: flex; flex-direction: column; }}
-        .card:hover {{ box-shadow: var(--shadow-hover); transform: translateY(-1px); }}
+        .card:hover {{ box-shadow: var(--shadow-hover); }}
         .card.hidden {{ display: none; }}
+        .card.size-hero {{ grid-column: span 2; }}
+        .card.size-hero .card-media {{ aspect-ratio: 16 / 8; }}
+        .card.size-hero .card-title {{ font-size: 19px; -webkit-line-clamp: 2; }}
+        .card.size-hero .card-dek {{ font-size: 13.5px; -webkit-line-clamp: 3; }}
 
-        .card-media {{ aspect-ratio: 16 / 9; background: #dfe3e8; overflow: hidden; }}
-        .card-media img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
+        .card-media {{ aspect-ratio: 16 / 9; background: #eef1f4; overflow: hidden; display: flex; align-items: center; justify-content: center; }}
+        .card-media img {{ width: 100%; height: 100%; object-fit: contain; display: block; }}
         .card-media.no-img {{ background: linear-gradient(135deg, #e8ebef 0%, #d5dae1 100%); }}
 
         .card-body {{ padding: 11px 13px 9px; display: flex; flex-direction: column; gap: 5px; }}
@@ -347,8 +353,14 @@ def generate_html(articles, date_str, generated_at):
 
         .card-foot {{ margin-top: auto; padding-top: 4px; }}
         .card-more {{ font-size: 11px; font-weight: 600; color: var(--accent); letter-spacing: .5px; }}
+        .card.expanded .card-more {{ color: var(--text-light); }}
 
-        .card-detail {{ display: none; }}
+        .card-insight-line {{ font-size: 12px; color: #33465a; line-height: 1.5; background: #f2f6fb; border-left: 3px solid #4a7ab5; border-radius: 0 4px 4px 0; padding: 6px 9px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }}
+
+        .card-detail {{ max-height: 0; overflow: hidden; transition: max-height .3s ease; }}
+        .card.expanded .card-detail {{ max-height: 4000px; }}
+        .card-detail {{ padding: 0 13px 0; }}
+        .card.expanded .card-detail {{ padding: 0 13px 12px; }}
 
         /* ── 弹层 ── */
         .modal-mask {{ position: fixed; inset: 0; background: rgba(15,18,22,.55); display: none; z-index: 500; padding: 24px 14px; overflow-y: auto; }}
@@ -423,34 +435,10 @@ def generate_html(articles, date_str, generated_at):
     </footer>
 
     <script>
-        let lastFocus = null;
-
-        function openModal(card) {{
-            const mask = document.getElementById('modalMask');
-            const detail = card.querySelector('.card-detail');
-            document.getElementById('modalTitle').textContent = card.querySelector('.card-title').textContent;
-            document.getElementById('modalMeta').innerHTML = card.querySelector('.card-meta').innerHTML;
-            document.getElementById('modalBody').innerHTML = detail.innerHTML;
-            mask.classList.add('open');
-            document.body.style.overflow = 'hidden';
-            lastFocus = card;
-            mask.querySelector('.modal-close').focus();
+        function toggleCard(e, el) {{
+            if (e && e.target.closest('a')) return;
+            el.classList.toggle('expanded');
         }}
-
-        function closeModal() {{
-            document.getElementById('modalMask').classList.remove('open');
-            document.body.style.overflow = '';
-            if (lastFocus) lastFocus.focus();
-        }}
-
-        document.addEventListener('keydown', e => {{ if (e.key === 'Escape') closeModal(); }});
-
-        document.querySelectorAll('.card').forEach(card => {{
-            card.addEventListener('click', e => {{
-                if (e.target.closest('a')) return;
-                openModal(card);
-            }});
-        }});
 
         document.querySelectorAll('.top5 a').forEach(link => {{
             link.addEventListener('click', e => {{
@@ -458,7 +446,7 @@ def generate_html(articles, date_str, generated_at):
                 const card = document.getElementById(link.dataset.card);
                 if (card) {{
                     card.scrollIntoView({{behavior: 'smooth', block: 'center'}});
-                    openModal(card);
+                    card.classList.add('expanded');
                 }}
             }});
         }});
