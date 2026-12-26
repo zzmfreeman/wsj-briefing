@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WSJ日报 — 2026年12月27日</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #f0f2f5;
+            --card-bg: #fff;
+            --text: #1a1a1a;
+            --text-sec: #666;
+            --text-light: #999;
+            --accent: #c41e3a;
+            --border: #e3e5e8;
+            --shadow: 0 1px 3px rgba(0,0,0,0.07);
+            --shadow-hover: 0 8px 24px rgba(0,0,0,0.14);
+            --insight-bg: #f0f4ff;
+            --insight-border: #4a7ab5;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── 顶部 ── */
+        .dashboard-header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .dashboard-header h1 { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.3px; }
+        .dashboard-header h1 span { color: var(--text); }
+        .stat-pill { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-sec); }
+        .stat-pill strong { color: var(--text); font-size: 16px; }
+        .pie-chart { width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(#c41e3a 0deg 63.529411764705884deg #0066cc 63.529411764705884deg 169.41176470588238deg #333 169.41176470588238deg 211.76470588235296deg #8b572a 211.76470588235296deg 360.0deg); position: relative; flex-shrink: 0; }
+        .pie-chart::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 14px; height: 14px; border-radius: 50%; background: var(--card-bg); }
+        .search-box { margin-left: auto; padding: 6px 14px; border: 1px solid var(--border); border-radius: 20px; font-size: 13px; width: 200px; outline: none; }
+        .search-box:focus { border-color: var(--accent); }
+
+        /* ── 布局 ── */
+        .dashboard-body { display: flex; max-width: 1240px; margin: 0 auto; padding: 14px; gap: 6px; }
+        .sidebar { width: 168px; flex-shrink: 0; position: sticky; top: 62px; align-self: flex-start; padding: 12px; background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); }
+        .sidebar h3 { font-size: 11px; text-transform: uppercase; color: var(--text-light); letter-spacing: 1px; margin-bottom: 8px; }
+        .filter-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; padding: 6px 9px; margin-bottom: 3px; border: none; background: none; font-size: 12.5px; cursor: pointer; border-radius: 6px; color: var(--text-sec); }
+        .filter-btn:hover { background: var(--bg); }
+        .filter-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+        .filter-count { font-size: 11px; color: var(--text-light); background: var(--bg); padding: 1px 6px; border-radius: 8px; }
+        .filter-btn.active .filter-count { background: rgba(255,255,255,0.2); color: rgba(255,255,255,0.85); }
+
+        .main-col { flex: 1; min-width: 0; }
+
+        /* ── 今日精读 ── */
+        .top5 { background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 14px; }
+        .top5 h2 { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 8px; display: flex; align-items: baseline; gap: 8px; }
+        .top5 h2 span { font-size: 11px; color: var(--text-light); font-weight: 400; }
+        .top5 ol { list-style: none; }
+        .top5 li { border-top: 1px solid #f0f0f0; }
+        .top5 li:first-child { border-top: none; }
+        .top5 a { display: flex; gap: 10px; padding: 7px 2px; text-decoration: none; color: var(--text); }
+        .top5 a:hover { color: var(--accent); }
+        .top-num { font-size: 13px; font-weight: 800; color: var(--border); min-width: 18px; }
+        .top-text { display: flex; flex-direction: column; min-width: 0; }
+        .top-text strong { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+        .top-text em { font-style: normal; font-size: 12px; color: var(--text-sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* ── 卡片网格 ── */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-flow: dense; gap: 14px; align-items: start; }
+
+        .card { background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; cursor: pointer; transition: box-shadow .18s, transform .18s; display: flex; flex-direction: column; }
+        .card:hover { box-shadow: var(--shadow-hover); }
+        .card.hidden { display: none; }
+        .card.size-hero { grid-column: span 2; }
+        .card.size-hero .card-media { aspect-ratio: 16 / 8; }
+        .card.size-hero .card-title { font-size: 19px; -webkit-line-clamp: 2; }
+        .card.size-hero .card-dek { font-size: 13.5px; -webkit-line-clamp: 3; }
+
+        .card-media { aspect-ratio: 16 / 9; background: #eef1f4; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .card-media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .card-media.no-img { background: linear-gradient(135deg, #e8ebef 0%, #d5dae1 100%); }
+
+        .card-body { padding: 11px 13px 9px; display: flex; flex-direction: column; gap: 5px; }
+
+        .card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .card-section { font-size: 10px; font-weight: 700; color: #fff; padding: 2px 7px; border-radius: 9px; white-space: nowrap; }
+        .card-time, .card-read { font-size: 11px; color: var(--text-light); white-space: nowrap; }
+
+        .card-title { font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-title-en { font-size: 11.5px; font-style: italic; color: var(--text-light); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-dek { font-size: 12.5px; color: var(--text-sec); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-dek-en { display: none; }
+
+        .card-foot { margin-top: auto; padding-top: 4px; }
+        .card-more { font-size: 11px; font-weight: 600; color: var(--accent); letter-spacing: .5px; }
+        .card.expanded .card-more { color: var(--text-light); }
+
+        .card-insight-line { font-size: 12px; color: #33465a; line-height: 1.5; background: #f2f6fb; border-left: 3px solid #4a7ab5; border-radius: 0 4px 4px 0; padding: 6px 9px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+        .card-detail { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+        .card.expanded .card-detail { max-height: 4000px; }
+        .card-detail { padding: 0 13px 0; }
+        .card.expanded .card-detail { padding: 0 13px 12px; }
+
+        /* ── 弹层 ── */
+        .modal-mask { position: fixed; inset: 0; background: rgba(15,18,22,.55); display: none; z-index: 500; padding: 24px 14px; overflow-y: auto; }
+        .modal-mask.open { display: block; }
+        .modal { background: #fff; max-width: 760px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+        .modal-head { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 8px; }
+        .modal-head h2 { font-size: 17px; font-weight: 700; line-height: 1.4; flex: 1; }
+        .modal-close { border: none; background: #f0f0f0; width: 28px; height: 28px; border-radius: 50%; font-size: 15px; cursor: pointer; color: #555; flex-shrink: 0; }
+        .modal-meta { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 16px 10px; }
+        .modal-body { padding: 0 16px 20px; }
+        .modal-body .card-hero img { width: 100%; border-radius: 6px; }
+        .modal-body .card-hero figcaption { font-size: 12px; color: var(--text-sec); font-style: italic; margin: 4px 0 10px; }
+        .modal-body .card-bullets { list-style: none; margin: 0 0 12px; }
+        .modal-body .card-bullets li { position: relative; padding-left: 16px; margin-bottom: 7px; font-size: 14px; line-height: 1.6; }
+        .modal-body .card-bullets li::before { content: ''; position: absolute; left: 0; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+        .modal-body .card-body-text { font-size: 14px; color: var(--text-sec); line-height: 1.65; margin-bottom: 10px; }
+        .modal-body .card-insight { background: var(--insight-bg); border-left: 3px solid var(--insight-border); border-radius: 0 6px 6px 0; padding: 9px 12px; margin-bottom: 12px; }
+        .modal-body .insight-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: var(--insight-border); display: block; margin-bottom: 2px; }
+        .modal-body .card-insight p { font-size: 13px; line-height: 1.55; }
+        .modal-body .card-cta { display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent); text-decoration: none; letter-spacing: .5px; }
+        .modal-body .card-cta:hover { text-decoration: underline; }
+
+        /* ── 页脚 ── */
+        .page-footer { max-width: 1240px; margin: 0 auto; padding: 16px 20px 40px; font-size: 11px; color: var(--text-light); text-align: center; }
+
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .dashboard-body { padding: 10px; }
+            .card-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+        }
+        @media (max-width: 560px) {
+            .card-grid { grid-template-columns: 1fr; }
+            .search-box { width: 130px; }
+            .top5 { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="dashboard-header">
+        <h1>WSJ <span>日报</span></h1>
+        <div class="stat-pill"><strong>17</strong> 篇</div>
+        <div class="pie-chart"></div>
+        <input class="search-box" type="text" placeholder="搜索标题..." oninput="filterSearch(this.value)">
+    </header>
+
+    <div class="dashboard-body">
+        <aside class="sidebar">
+            <h3>板块筛选</h3>
+            <button class="filter-btn active" data-filter="all">全部</button><button class="filter-btn" data-filter="🇨🇳 中文版">🇨🇳 中文版 <span class="filter-count">3</span></button><button class="filter-btn" data-filter="💻 Tech">💻 Tech <span class="filter-count">5</span></button><button class="filter-btn" data-filter="🌍 World">🌍 World <span class="filter-count">2</span></button><button class="filter-btn" data-filter="🏢 Business">🏢 Business <span class="filter-count">7</span></button>
+        </aside>
+        <main class="main-col">
+            <section class="top5"><h2>今日精读 <span>按新鲜度与板块权重排序</span></h2><ol><li><a href="#card-1" data-card="card-1"><span class="top-num">1</span><span class="top-text"><strong>美国企业定价习惯给美联储带来挑战</strong><em>此外，朝鲜黑客利用美国人工智能窃取面部信息、文件和加密货币，而未来一年汽车行业的发展态势可能比你想象的更为奇特。</em></span></a></li><li><a href="#card-2" data-card="card-2"><span class="top-num">2</span><span class="top-text"><strong>多任务使人们过上32小时一天，大脑已疲惫</strong><em>据一份新报告，未来几年人工智能预计将占用我们更多时间。</em></span></a></li><li><a href="#card-3" data-card="card-3"><span class="top-num">3</span><span class="top-text"><strong>大型科技公司最可怕的噩梦：来自新墨西哥州的一名律师</strong><em>新墨西哥州总检察长劳尔·托雷斯从Meta赢得了数十亿美元，并将人工智能竞赛比作核武器。批评者称他正在赶走就业机会；支持者则表示他正在填补华盛顿不愿填补的空白。</em></span></a></li><li><a href="#card-4" data-card="card-4"><span class="top-num">4</span><span class="top-text"><strong>AI波动下号称“无惧风浪”的对冲基金也难逃冲击</strong><em>Balyasny、Hudson Bay和Walleye等多经理制基金在2026年陷入被动，但均向投资者表示已着手应对。</em></span></a></li><li><a href="#card-5" data-card="card-5"><span class="top-num">5</span><span class="top-text"><strong>胡塞武装袭击沙特首都致2人死亡</strong><em>袭击发生之际，沙特正打击胡塞武装能源基础设施，战争升级。</em></span></a></li></ol></section>
+            <div class="card-grid">
+                
+    <article class="card size-hero" id="card-1" data-section="💻 Tech" data-title="美国企业定价习惯给美联储带来挑战" data-level="high" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-86518029?width=480&amp;height=520" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#0066cc">💻 Tech</span>
+          <time class="card-time">12-26 20:02</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">美国企业定价习惯给美联储带来挑战</h3>
+        <p class="card-title-en">Corporate America’s Pricing Habits Pose a Challenge for the Fed</p>
+        <p class="card-dek">此外，朝鲜黑客利用美国人工智能窃取面部信息、文件和加密货币，而未来一年汽车行业的发展态势可能比你想象的更为奇特。</p>
+        <p class="card-dek-en">Plus, North Korean hackers used American AI to steal faces, files and crypto, and the year ahead in cars looks stranger than you might think.</p>
+        <p class="card-insight-line">后续观察：核查美国企业实际提价幅度、消费者流失情况及美联储公开回应。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-86518029?width=780&amp;height=520" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Hannah Beier for WSJ</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，美国企业发现多数顾客仍会接受涨价，疫情、关税、战争和AI芯片争夺为企业提价提供更多掩护。</li><li>关键细节：美国企业的定价习惯给美联储带来挑战。</li><li>影响：条件推断——如果企业继续提价且消费者仍接受，可能增加美联储抑制通胀的难度。</li></ul>
+        <a href="https://www.wsj.com/tech/personal-tech/corporate-americas-pricing-habits-pose-a-challenge-for-the-fed-d9c520a2" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-big" id="card-2" data-section="💻 Tech" data-title="多任务使人们过上32小时一天，大脑已疲惫" data-level="high" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-40215235?width=480&amp;height=1080" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#0066cc">💻 Tech</span>
+          <time class="card-time">12-26 20:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">多任务使人们过上32小时一天，大脑已疲惫</h3>
+        <p class="card-title-en">Thanks to Multitasking, We Now Live a 32-Hour Day. Our Brains Are Exhausted.</p>
+        <p class="card-dek">据一份新报告，未来几年人工智能预计将占用我们更多时间。</p>
+        <p class="card-dek-en">AI is expected to suck up even more of our time in the coming years, according to a new report.</p>
+        <p class="card-insight-line">后续观察：核查原始研究、样本、统计口径及13.5小时与32小时的计算方法。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-40215235?width=1920&amp;height=1080" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>JON KRAUSE FOR WSJ   Illustration: JON KRAUSE FOR WSJ</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，人们日均在科技与媒体使用上花费13.5小时，叠加睡眠、工作、家务和非数字休闲后合计为32小时一天。</li><li>关键细节：标题称，多任务使人们如今过着32小时的一天，大脑已疲惫。</li><li>影响：条件推断——如果多任务与媒体使用持续叠加，可能加重注意力分散和疲劳感；但原文未证明因果关系。</li></ul>
+        <a href="https://www.wsj.com/tech/ai/digital-multitasking-32-hour-day-burnout-109462a8" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-big" id="card-3" data-section="💻 Tech" data-title="大型科技公司最可怕的噩梦：来自新墨西哥州的一名律师" data-level="high" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-38823110/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#0066cc">💻 Tech</span>
+          <time class="card-time">12-26 19:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">大型科技公司最可怕的噩梦：来自新墨西哥州的一名律师</h3>
+        <p class="card-title-en">Big Tech’s Worst Nightmare Is a Lawyer From New Mexico</p>
+        <p class="card-dek">新墨西哥州总检察长劳尔·托雷斯从Meta赢得了数十亿美元，并将人工智能竞赛比作核武器。批评者称他正在赶走就业机会；支持者则表示他正在填补华盛顿不愿填补的空白。</p>
+        <p class="card-dek-en">Attorney General Raúl Torrez won billions from Meta and has compared the AI race to nuclear weapons. Critics say he is driving off jobs; supporters say he is filling a void Washington won’t.</p>
+        <p class="card-insight-line">后续观察：核查判决是否生效、上诉进展及Meta对‘cherry-picking’指控的具体回应。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-38823110/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>New Mexico Attorney General Raúl Torrez</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：Meta称将在上诉中获胜，并指州方‘cherry-picking’证据；其首席法务官C.J. Mahoney称，该裁决及总检察长执法方式使在新墨西哥州经商几乎不可能。</li><li>关键细节：新墨西哥州总检察长Raúl Torrez今年在儿童安全、数据隐私和内容审核案件中，对Meta Platforms取得近$26 billion的里程碑判决。</li><li>影响：条件推断——如果上诉维持原判，可能对Meta在新墨西哥州的合规与经营安排形成压力；但原文仅称Meta将上诉，结果未定。</li></ul>
+        <a href="https://www.wsj.com/us-news/law/big-techs-worst-nightmare-is-a-lawyer-from-new-mexico-84b8e3cb" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-4" data-section="🇨🇳 中文版" data-title="AI波动下号称“无惧风浪”的对冲基金也难逃冲击" data-level="high" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-88924859?width=480&amp;height=467" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+          <time class="card-time">12-26 08:12</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">AI波动下号称“无惧风浪”的对冲基金也难逃冲击</h3>
+        
+        <p class="card-dek">Balyasny、Hudson Bay和Walleye等多经理制基金在2026年陷入被动，但均向投资者表示已着手应对。</p>
+        
+        <p class="card-insight-line">后续观察：下一步需核查具体基金业绩、回撤与多经理制策略表现，并确认报道来源与时间。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-88924859?width=700&amp;height=467" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>德米特里·巴利亚斯尼是Balyasny Asset Management联合创始人、首席投资官和管理合伙人。 图片来源：Jeenah Moon/Bloomberg</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称多经理制对冲基金以回报韧性与灵活性为卖点，但今年许多此类基金两项都难以做到。</li><li>关键细节：标题称今年市场因AI波动剧烈，号称“无惧风浪”的对冲基金也难逃冲击。</li><li>影响：条件推断——如果市场波动持续，此类基金可能面临回报韧性与灵活性同时受压的情形；但材料未给出具体业绩数据。</li></ul>
+        <a href="https://cn.wsj.com/articles/%E4%BB%8A%E5%B9%B4%E5%B8%82%E5%9C%BA%E6%B3%A2%E5%8A%A8%E5%A6%82%E6%AD%A4%E5%89%A7%E7%83%88-%E5%8F%B7%E7%A7%B0-%E6%97%A0%E6%83%A7%E9%A3%8E%E6%B5%AA-%E7%9A%84%E5%AF%B9%E5%86%B2%E5%9F%BA%E9%87%91%E4%B9%9F%E9%9A%BE%E9%80%83%E5%86%B2%E5%87%BB-0955633b" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-5" data-section="🌍 World" data-title="胡塞武装袭击沙特首都致2人死亡" data-level="high" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-56308915?width=480&amp;height=394" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#333">🌍 World</span>
+          <time class="card-time">12-27 00:49</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">胡塞武装袭击沙特首都致2人死亡</h3>
+        <p class="card-title-en">Houthi Attack Kills 2 in Saudi Capital</p>
+        <p class="card-dek">袭击发生之际，沙特正打击胡塞武装能源基础设施，战争升级。</p>
+        <p class="card-dek-en">The strike comes as the kingdom targets Houthi energy infrastructure and war escalates.</p>
+        <p class="card-insight-line">后续观察：下一步需核查袭击伤亡数字、沙特称袭击也门港口油轮的具体细节及各方说法。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-56308915?width=700&amp;height=394" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Riyadh, Saudi Arabia, earlier this month. Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，袭击造成至少两人死亡、24人受伤，是利雅得数月来首次致命袭击。</li><li>关键细节：标题称胡塞武装袭击沙特首都，造成2人死亡。</li><li>影响：条件推断——如果冲突继续升级，可能加大沙特首都的安全风险，并波及油气运输相关市场情绪。</li></ul>
+        <a href="https://www.wsj.com/world/middle-east/houthi-attack-kills-2-in-saudi-capital-ef4e2c6a" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-6" data-section="💻 Tech" data-title="朝鲜黑客利用美国AI窃取面部、文件与加密货币" data-level="high" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-54227245/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#0066cc">💻 Tech</span>
+          <time class="card-time">12-26 10:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">朝鲜黑客利用美国AI窃取面部、文件与加密货币</h3>
+        <p class="card-title-en">North Korea’s Hackers Used American AI to Steal Faces, Files and Crypto</p>
+        <p class="card-dek">一批特工自身的数据显示，他们在几乎每一个环节都使用了聊天机器人，该计划波及超过1400名受害者，联邦调查局称窃取了4亿美元。</p>
+        <p class="card-dek-en">A trove of the operatives’ own data shows them using chatbots at nearly every step of a scheme that hit more than 1,400 victims and, the FBI says, stole $400 million.</p>
+        <p class="card-insight-line">后续观察：核查《华尔街日报》原文、币安与相关AI公司回应，以及所称入侵的时间与影响范围。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-54227245/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>WhatsApp messages from a victim of a North Korean hacker DREW AN-PHAM</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，《华尔街日报》调查发现朝鲜操作人员几乎在每个阶段使用美国AI工具，从诱骗受害者、编写恶意软件到筛选窃取数据。</li><li>关键细节：标题称朝鲜黑客利用美国AI窃取面部、文件和加密货币。</li><li>影响：条件推断——如果调查所指入侵与AI滥用属实，可能加大交易所员工设备、面部与加密资产数据的安全风险。</li></ul>
+        <a href="https://www.wsj.com/tech/cybersecurity/north-koreas-hackers-used-american-ai-to-steal-faces-files-and-crypto-64824c5b" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-7" data-section="💻 Tech" data-title="硅谷“Willy Wonka”帮助科技创始人摆脱AI绝望" data-level="high" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-69723098?width=480&amp;height=700" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#0066cc">💻 Tech</span>
+          <time class="card-time">12-26 10:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">硅谷“Willy Wonka”帮助科技创始人摆脱AI绝望</h3>
+        <p class="card-title-en">Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair</p>
+        <p class="card-dek">风险投资家Mike Wang提供极端且有时夸张的方法，以应对倦怠和反弹。</p>
+        <p class="card-dek-en">Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.</p>
+        <p class="card-insight-line">后续观察：核查Mike Wang的身份、方案内容及是否已有创始人采用。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-69723098?width=700&amp;height=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Mike Wang,  the former chief product officer at Long Journey Ventures, at the firm’s headquarters in San Francisco Jason Henry for WSJ</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称硅谷创始人竞相打造下一家大型AI公司并因此精疲力竭，Mike Wang提出一些极端想法让他们休息。</li><li>关键细节：硅谷的“Willy Wonka”帮助科技创始人应对AI绝望。</li><li>影响：条件推断——如果这些极端休息方案被采用，可能缓解部分创始人的AI倦怠；但影响范围有限。</li></ul>
+        <a href="https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-8" data-section="🇨🇳 中文版" data-title="29岁民主社会主义者撼动科罗拉多政坛，接下来看她如何执政" data-level="high" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-37464167/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+          <time class="card-time">12-26 08:31</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">29岁民主社会主义者撼动科罗拉多政坛，接下来看她如何执政</h3>
+        
+        <p class="card-dek">梅拉特·基罗斯的崛起表明，面对推翻根基深厚的体制内人士的局外人，建制派已变得十分脆弱。</p>
+        
+        <p class="card-insight-line">后续观察：后续核查基罗斯的竞选身份、选举进展、解雇说法及德盖特选区情况。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-37464167/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称梅拉特·基罗斯(Melat Kiros)当时27岁，曾因批评一家知名律师事务所对以色列的立场被解雇，之后当咖啡师。</li><li>关键细节：标题称一名29岁民主社会主义者撼动科罗拉多政坛，并关注其后续执政。</li><li>影响：条件推断——如果报道属实，这名候选人的参选可能影响科罗拉多州民主党初选及当地左翼讨论；但材料未显示选举结果或执政事实。</li></ul>
+        <a href="https://cn.wsj.com/articles/29%E5%B2%81%E6%B0%91%E4%B8%BB%E7%A4%BE%E4%BC%9A%E4%B8%BB%E4%B9%89%E8%80%85%E6%92%BC%E5%8A%A8%E7%A7%91%E7%BD%97%E6%8B%89%E5%A4%9A%E6%94%BF%E5%9D%9B-%E6%8E%A5%E4%B8%8B%E6%9D%A5%E7%9C%8B%E5%A5%B9%E5%A6%82%E4%BD%95%E6%89%A7%E6%94%BF-f7f67f7d" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-9" data-section="🇨🇳 中文版" data-title="伊朗被指在对外与美交战之际国内清剿异见" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-89336048/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#c41e3a">🇨🇳 中文版</span>
+          <time class="card-time">12-25 14:14</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">伊朗被指在对外与美交战之际国内清剿异见</h3>
+        
+        <p class="card-dek">德黑兰利用公开绞刑、威胁和逼供来镇压反对派，防止再次出现大规模抗议。</p>
+        
+        <p class="card-insight-line">后续观察：下一步需核查事件时间、地点、死亡人数、消息来源，并寻找独立报道与官方回应。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-89336048/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>迈赫迪·纳泽米、阿里亚·谢赫-纳萨布和萨拉·鲁斯塔伊均在伊朗受到了审查。</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称7月下旬伊朗当局在伊斯法罕市公共广场当着两名男子家人面将他们绞死，并称七个月前示威者曾在该广场与安全部队冲突，全国至少7,000人丧生。</li><li>关键细节：标题称伊朗对外与美交战之际，在国内残酷清剿异见。</li><li>影响：条件推断——若报道属实，伊朗国内异见者可能面临更高风险，外界对人权与冲突态势的关注可能上升。</li></ul>
+        <a href="https://cn.wsj.com/articles/%E4%BC%8A%E6%9C%97%E5%AF%B9%E5%A4%96%E4%B8%8E%E7%BE%8E%E4%BA%A4%E6%88%98%E4%B9%8B%E9%99%85-%E5%9C%A8%E5%9B%BD%E5%86%85%E6%AE%8B%E9%85%B7%E6%B8%85%E5%89%BF%E5%BC%82%E8%A7%81-29401b00" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-10" data-section="🌍 World" data-title="谁真正掌管古巴？值得了解的关键人物" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://images.wsj.net/im-23334457?width=480&amp;height=846" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#333">🌍 World</span>
+          <time class="card-time">12-26 11:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">谁真正掌管古巴？值得了解的关键人物</h3>
+        <p class="card-title-en">Who Is Actually Running Cuba? These Are the Key Figures to Know</p>
+        <p class="card-dek">权力分散在这个岛国的统治家族、共产党高层官员以及掌管武装力量和安全部门的将军们之间。</p>
+        <p class="card-dek-en">Power is spread among the island’s ruling family, top officials of the Communist Party, and the generals who run the armed forces and security services.</p>
+        <p class="card-insight-line">后续观察：核查古巴统治家族、军方、安全机构与共产党高层的实际职权及关键人物身份。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://images.wsj.net/im-23334457?width=1280&amp;height=846" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Cuban Prime Minister Manuel Marrero, President Miguel Díaz-Canel and former President Raúl Castro in 2025.  yamil lage/AFP/Getty Images</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，权力分散于古巴统治家族、掌管武装部队和庞大安全机构的将领及共产党高层；统治家族现由95岁的退休总统劳尔·卡斯特罗领导。</li><li>关键细节：标题提出谁真正掌管古巴，并指向需要了解的关键人物。</li><li>影响：条件推断——如果该报道被传播，可能影响公众对古巴权力归属的讨论，但无法据此判断实际决策。</li></ul>
+        <a href="https://www.wsj.com/world/americas/who-is-actually-running-cuba-these-are-the-key-figures-to-know-13fff048" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-11" data-section="🏢 Business" data-title="Pepper…and Salt（胡椒与盐）" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-50554104?width=480&amp;size=0.667" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-26 13:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">Pepper…and Salt（胡椒与盐）</h3>
+        <p class="card-title-en">Pepper…and Salt</p>
+        <p class="card-dek">摘要含版权声明、WSJ订阅提示及若干WSJ Opinion标题。</p>
+        <p class="card-dek-en">Pepper…and Salt</p>
+        <p class="card-insight-line">后续观察：核查该条目对应原文、来源、发布时间及标题与摘要是否匹配。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-50554104?width=800&amp;size=0.667" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></figure>
+        <ul class="card-bullets"><li>核心事实：摘要含版权声明、WSJ订阅提示及若干WSJ Opinion标题。</li><li>关键细节：标题为“Pepper…and Salt”。</li><li>影响：条件推断——如果该摘要对应的是WSJ订阅页，可能说明该RSS条目未提供完整新闻正文，需以原文为准。</li></ul>
+        <a href="https://www.wsj.com/opinion/pepperand-salt-0ae6cb4a" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-12" data-section="🏢 Business" data-title="我短暂的建筑天赋闪现" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-26985461/?size=1.5&amp;width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-26 04:14</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">我短暂的建筑天赋闪现</h3>
+        <p class="card-title-en">My Brief Flicker of Architectural Talent</p>
+        <p class="card-dek">七年级时，我画了一幅梦想之屋的草图。</p>
+        <p class="card-dek-en">In seventh grade, I drew a sketch of my dream house.</p>
+        <p class="card-insight-line">后续观察：下一步需核查原文全文及所述建筑作品的具体信息。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-26985461/?size=1.5&amp;width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>The author’s childhood sketch of an ideal home. Allan Ripp</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称作者回忆曾学习巴赫的钢琴创意曲并写小说。</li><li>关键细节：标题称“我短暂的建筑天赋闪现”。</li><li>影响：条件推断——若仅据该文本，这可能只是个人回忆中的自述，不能视为可验证的建筑成就报道。</li></ul>
+        <a href="https://www.wsj.com/opinion/my-brief-flicker-of-architectural-talent-a6570737" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-13" data-section="🏢 Business" data-title="报告估算汽车关税成本为103十亿美元" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-72939205/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-26 04:02</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">报告估算汽车关税成本为103十亿美元</h3>
+        <p class="card-title-en">The Cost of Auto Tariffs: $103 Billion</p>
+        <p class="card-dek">这是一笔巨额税款，且不包括钢铁和铝的边境税。</p>
+        <p class="card-dek-en">That’s a big tax hit, and it doesn’t include border taxes on steel and aluminum.</p>
+        <p class="card-insight-line">后续观察：核查Anderson Economic Group报告原文、关税覆盖范围与成本计算口径。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-72939205/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>The President told the Journal that he has reservations about export-control bills that recently passed Congress. Will he veto the measures aimed at preserving a U.S. lead in artificial intelligence? </figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，232条款关税使来自加拿大和墨西哥的免税车辆份额从90%降至约20%</li><li>关键细节：标题称汽车关税成本为103十亿美元</li><li>影响：条件推断——如果该报告估算成立，汽车及零部件相关成本可能上升，消费者维修支出或承压。</li></ul>
+        <a href="https://www.wsj.com/opinion/donald-trump-auto-tariffs-cost-103-billion-b2924786" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-14" data-section="🏢 Business" data-title="高信用卡利率的益处" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-54905851/?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-26 04:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">高信用卡利率的益处</h3>
+        <p class="card-title-en">The Benefit of High Credit-Card Interest</p>
+        <p class="card-dek">1978年该行业实际上放松了管制，事实证明这对中产阶级消费者是一大福音。</p>
+        <p class="card-dek-en">The effective deregulation of the industry in 1978 proved to be a boon for middle-class consumers.</p>
+        <p class="card-insight-line">后续观察：下一步需核查立法文本、民调方法及对信贷供给的实际影响。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-54905851/?width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>A 1973 ad for Master Charge credit cards. Alamy</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，参议员Elizabeth Warren承诺推动立法，将信用卡利率上限设为10%，总统Trump已支持该想法。</li><li>关键细节：据《华尔街日报》民调，该提案获76%独立人士、78%民主党人、83%共和党人支持；但提醒潜在权衡后支持率下降。</li><li>影响：条件推断——如果该提案推进，可能影响信用卡利率与信贷供给；原文未给出具体影响。</li></ul>
+        <a href="https://www.wsj.com/opinion/the-benefit-of-high-credit-card-interest-2a5e6c61" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-15" data-section="🏢 Business" data-title="WSJ观点：加州“全民医保”前兆" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-02792293/?size=1.5&amp;width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-26 04:08</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">WSJ观点：加州“全民医保”前兆</h3>
+        <p class="card-title-en">California’s Medicare for All Harbinger</p>
+        <p class="card-dek">两场护士罢工在假期期间将患者置于困境。</p>
+        <p class="card-dek-en">A pair of nurses strikes hold patients hostage during the holidays.</p>
+        <p class="card-insight-line">后续观察：核查加州护士工会罢工的时间、诉求及其与单一支付者制度的关联。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-02792293/?size=1.5&amp;width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>A strike outside Kaiser Permanente in Oakland, Calif., Dec. 22. Yalonda M. James/San Francisco Chronicle/Associated Press</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称，加州护士工会的节前罢工被视为“全民医保”（Medicare for All）的前兆。</li><li>关键细节：摘要称，单一支付者制度（由政府单一支付医疗费用）会让工会更有能力以自身利益挟持美国人的医疗。</li><li>影响：条件推断——如果该罢工被视为“全民医保”的先兆，单一支付者制度可能增强工会谈判力，并可能使医疗供给更易受劳资行动影响。</li></ul>
+        <a href="https://www.wsj.com/opinion/california-nurses-union-strike-0200b8e8" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-16" data-section="🏢 Business" data-title="Mamdani的“Cultural Programming”无助于无家可归者" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-41160608/social?width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-26 04:02</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">Mamdani的“Cultural Programming”无助于无家可归者</h3>
+        <p class="card-title-en">Mamdani’s ‘Cultural Programming’ Won’t Help the Homeless</p>
+        <p class="card-dek">纽约市长计划斥资1.62亿美元实施那些有着长期失败记录的旧构想。</p>
+        <p class="card-dek-en">The New York mayor plans to spend $162 million to implement old ideas with a long record of failure.</p>
+        <p class="card-insight-line">后续观察：下一步需核查“A Place Inside”计划的官方文件、资金规模、执行条款及无家可归者相关统计。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-41160608/social" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>After New York Gov. Kathy Hochul proposes tax increases, socialist Mayor Zohran Mamdani goes further, saying it's a "myth" that wealth is leaving. Yet new IRS figures show it happening. Plus, Colorado</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要称纽约市长Zohran Mamdani宣布“A Place Inside”计划，旨在减少街头流浪和冬季死亡。</li><li>关键细节：标题认为Mamdani的“Cultural Programming”无助于无家可归者。</li><li>影响：条件推断——如果该计划仅侧重收容所质量且街头露营条款缺乏执行，可能难以显著减少街头流浪与冬季死亡。</li></ul>
+        <a href="https://www.wsj.com/opinion/mamdanis-cultural-programming-wont-help-the-homeless-5fa9bc25" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+
+    <article class="card size-std" id="card-17" data-section="🏢 Business" data-title="情报失误：从Oswald到Comey和Brennan" data-level="medium" onclick="toggleCard(event,this)">
+      <div class="card-media"><img src="https://opinion-images.wsj.net/im-66665309/?size=1.5&amp;width=480" alt="" loading="lazy" onerror="this.parentElement.classList.add('no-img')"></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-section" style="background:#8b572a">🏢 Business</span>
+          <time class="card-time">12-26 04:00</time>
+          <span class="card-read">≈1 分钟</span>
+        </div>
+        <h3 class="card-title">情报失误：从Oswald到Comey和Brennan</h3>
+        <p class="card-title-en">Intelligence Bungles From Oswald to Comey and Brennan</p>
+        <p class="card-dek">有多少信息被列为机密，纯粹是为了掩盖官方的无能？</p>
+        <p class="card-dek-en">How much information is classified for the sole purpose of concealing official incompetence?</p>
+        <p class="card-insight-line">后续观察：核查众议院工作组公布文件原件、CIA相关报告及独立史料，并寻求CIA回应。</p>
+        <div class="card-foot"><span class="card-more">展开详情 ▾</span></div>
+      </div>
+      <div class="card-detail">
+        <figure class="card-hero"><img src="https://opinion-images.wsj.net/im-66665309/?size=1.5&amp;width=700" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Lee Harvey Oswald after his arrest in Dallas, Nov. 22, 1963.  handout/Reuters</figcaption></figure>
+        <ul class="card-bullets"><li>核心事实：摘要显示该文为WSJ Opinion评论，作者Holman W. Jenkins Jr.称，1959年至1963年间超过20名CIA官员参与制作Oswald报告却未阻止暗杀，并称CIA在12位总统任期内隐藏信息。</li><li>关键细节：标题将情报失误范围指向从Oswald到Comey和Brennan。</li><li>影响：条件推断——如果上述评论所述文件与说法成立，可能加剧对CIA在Oswald监控及JFK暗杀前情报处理的质疑；影响主要限于历史争议。</li></ul>
+        <a href="https://www.wsj.com/opinion/intelligence-bungles-from-oswald-to-comey-and-brennan-3b362d2d" target="_blank" rel="noopener" class="card-cta">阅读原文 &rarr;</a>
+      </div>
+    </article>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+        <div class="modal" role="dialog" aria-modal="true">
+            <div class="modal-head">
+                <h2 id="modalTitle"></h2>
+                <button class="modal-close" onclick="closeModal()" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-meta" id="modalMeta"></div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <footer class="page-footer">
+        Generated at 2026-12-27 04:02 HKT &middot; Source: Wall Street Journal
+    </footer>
+
+    <script>
+        function toggleCard(e, el) {
+            if (e && e.target.closest('a')) return;
+            el.classList.toggle('expanded');
+        }
+
+        document.querySelectorAll('.top5 a').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                const card = document.getElementById(link.dataset.card);
+                if (card) {
+                    card.scrollIntoView({behavior: 'smooth', block: 'center'});
+                    card.classList.add('expanded');
+                }
+            });
+        });
+
+        // 板块筛选
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.onclick = function () {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                applyFilter();
+            };
+        });
+
+        function applyFilter() {
+            const active = document.querySelector('.filter-btn.active').dataset.filter;
+            const q = document.querySelector('.search-box').value.toLowerCase();
+            document.querySelectorAll('.card').forEach(c => {
+                const sectionMatch = (active === 'all' || c.dataset.section === active);
+                const titleMatch = (!q || c.dataset.title.toLowerCase().includes(q));
+                c.classList.toggle('hidden', !(sectionMatch && titleMatch));
+            });
+        }
+
+        function filterSearch(q) { applyFilter(); }
+    </script>
+</body>
+</html>
